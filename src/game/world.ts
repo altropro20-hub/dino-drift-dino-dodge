@@ -11,24 +11,25 @@ function hash(cx: number, cy: number) {
 }
 
 function blob(ctx: CanvasRenderingContext2D, rng: () => number, x: number, y: number, r: number) {
-  const pts = 9;
+  // Smooth closed curve through midpoints of a wobbly polygon.
+  const n = 9;
+  const pts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * TAU;
+    const rr = r * (0.72 + rng() * 0.3);
+    return [x + Math.cos(a) * rr, y + Math.sin(a) * rr] as const;
+  });
+  const mid = (i: number) => {
+    const [ax, ay] = pts[i % n];
+    const [bx, by] = pts[(i + 1) % n];
+    return [(ax + bx) / 2, (ay + by) / 2] as const;
+  };
   ctx.beginPath();
-  const radii = Array.from({ length: pts }, () => r * (0.75 + rng() * 0.3));
-  for (let i = 0; i <= pts; i++) {
-    const a = (i / pts) * TAU;
-    const a2 = ((i + 0.5) / pts) * TAU;
-    const r1 = radii[i % pts];
-    const r2 = radii[(i + 1) % pts];
-    const px = x + Math.cos(a) * r1;
-    const py = y + Math.sin(a) * r1;
-    if (i === 0) ctx.moveTo(px, py);
-    else {
-      const mr = (r1 + radii[(i - 1 + pts) % pts]) / 2;
-      const prevA = ((i - 0.5) / pts) * TAU;
-      ctx.quadraticCurveTo(x + Math.cos(prevA) * mr * 1.08, y + Math.sin(prevA) * mr * 1.08, px, py);
-    }
-    void a2;
-    void r2;
+  const [sx, sy] = mid(0);
+  ctx.moveTo(sx, sy);
+  for (let i = 1; i <= n; i++) {
+    const [cx, cy] = pts[i % n];
+    const [mx, my] = mid(i);
+    ctx.quadraticCurveTo(cx, cy, mx, my);
   }
   ctx.closePath();
 }
