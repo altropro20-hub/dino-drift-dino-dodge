@@ -27,7 +27,7 @@ export const PALETTE = {
   footprint: "#1d7a4b",
   crater: "#1b6a42",
   bone: "#eef3df",
-  fire: ["#fff3a6", "#ffc23d", "#ff7a2e"],
+  fire: ["#fff3a6", "#ffc23d", "#ff7a2e"] as const,
   smoke: "#3d5c4a",
   dust: "#bfeed3",
   text: "#fff7cc",

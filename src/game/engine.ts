@@ -438,10 +438,10 @@ function handleCollisions(state: GameState) {
   const dead = new Set<number>();
   const ds = state.dinos;
   for (let i = 0; i < ds.length; i++) {
-    const a = ds[i];
+    const a = ds[i]!;
     if (dead.has(a.id) || a.age < 0.4) continue;
     for (let j = i + 1; j < ds.length; j++) {
-      const b = ds[j];
+      const b = ds[j]!;
       if (dead.has(b.id) || b.age < 0.4) continue;
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
       if (dist < a.radius + b.radius - 4) {
@@ -490,7 +490,7 @@ function handleCollisions(state: GameState) {
 
 function updateEffects(state: GameState, dt: number) {
   for (const s of state.skids) s.life -= dt;
-  if (state.skids.length && state.skids[0].life <= 0) {
+  if ((state.skids[0]?.life ?? 1) <= 0) {
     state.skids = state.skids.filter((s) => s.life > 0);
   }
   for (const pt of state.particles) {

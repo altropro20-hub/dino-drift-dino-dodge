@@ -126,7 +126,7 @@ function drawDino(ctx: CanvasRenderingContext2D, d: Dino, time: number) {
   ctx.beginPath();
   ctx.ellipse(16, headBob * 0.5, 8, 5.5, 0, 0, Math.PI * 2);
   ctx.fill();
-  const headR = d.kind === "trex" ? [12, 8] : [10, 5.8];
+  const headR: [number, number] = d.kind === "trex" ? [12, 8] : [10, 5.8];
   ctx.beginPath();
   ctx.ellipse(26, headBob, headR[0], headR[1], 0, 0, Math.PI * 2);
   ctx.fill();
@@ -213,7 +213,7 @@ function drawCar(ctx: CanvasRenderingContext2D, state: GameState) {
     [12, 13],
     [-13, -13],
     [-13, 13],
-  ]) {
+  ] as const) {
     roundRect(ctx, wx - 5, wy - 3, 10, 6, 2);
     ctx.fill();
   }
