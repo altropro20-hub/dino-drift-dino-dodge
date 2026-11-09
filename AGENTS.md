@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Game logic lives in pure modules under `src/game/` (config, engine) with no DOM access; drawing (`render.ts`, `world.ts`) and React UI (`src/components/game/`) consume it. Why: keeps rules unit-testable in `src/test/game-rules.test.ts`.
+- Canvas colors live in `src/game/palette.ts`; HTML UI uses tokens/classes in `src/styles.css`. Why: canvas cannot read Tailwind tokens.
