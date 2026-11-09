@@ -22,8 +22,8 @@ function freshGame(level = 1) {
 describe("dino clash rules", () => {
   it("two dinos colliding are both removed and count as one clash", () => {
     const g = freshGame();
-    placeDino(g, 2000, 0, 300);
-    placeDino(g, 2030, 0, -300);
+    placeDino(g, 300, 0, 300);
+    placeDino(g, 330, 0, -300);
     // freeze spawning for the test
     g.spawnTimer = 999;
     g.sinceSpawn = -999;
@@ -37,8 +37,8 @@ describe("dino clash rules", () => {
     g.crashes = g.target - 1;
     g.spawnTimer = 999;
     g.sinceSpawn = -999;
-    placeDino(g, 2000, 0, 300);
-    placeDino(g, 2030, 0, -300);
+    placeDino(g, 300, 0, 300);
+    placeDino(g, 330, 0, -300);
     step(g, 1 / 60, NO_INPUT);
     expect(g.status).toBe("won");
   });
