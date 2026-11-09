@@ -19,15 +19,15 @@ function blob(ctx: CanvasRenderingContext2D, rng: () => number, x: number, y: nu
     return [x + Math.cos(a) * rr, y + Math.sin(a) * rr] as const;
   });
   const mid = (i: number) => {
-    const [ax, ay] = pts[i % n];
-    const [bx, by] = pts[(i + 1) % n];
+    const [ax, ay] = pts[i % n]!;
+    const [bx, by] = pts[(i + 1) % n]!;
     return [(ax + bx) / 2, (ay + by) / 2] as const;
   };
   ctx.beginPath();
   const [sx, sy] = mid(0);
   ctx.moveTo(sx, sy);
   for (let i = 1; i <= n; i++) {
-    const [cx, cy] = pts[i % n];
+    const [cx, cy] = pts[i % n]!;
     const [mx, my] = mid(i);
     ctx.quadraticCurveTo(cx, cy, mx, my);
   }
