@@ -1,23 +1,28 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { DinoDrift } from "@/components/game/DinoDrift";
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Dino Drift — Escape the dinosaurs" },
+      {
+        name: "description",
+        content:
+          "Drift your little blue car through an endless jungle and trick chasing dinosaurs into crashing into each other.",
+      },
+      { property: "og:title", content: "Dino Drift — Escape the dinosaurs" },
+      {
+        property: "og:description",
+        content: "Slide, dodge and make the dinosaurs clash in this top-down drift chase game.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+  return <DinoDrift />;
 }
