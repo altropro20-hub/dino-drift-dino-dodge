@@ -309,8 +309,8 @@ export function spawnDino(state: GameState, kind?: DinoKind) {
 export function spawnPickup(state: GameState, kind: PickupKind) {
   const { rng, player: p } = state;
   const reach = Math.max(state.view.w, state.view.h) / 2;
-  const minD = kind === "coin" ? 200 : 300;
-  const maxD = kind === "coin" ? reach + 350 : reach + 120;
+  const minD = kind === "coin" ? 150 : 300;
+  const maxD = kind === "coin" ? reach * 0.85 : reach + 120;
   const a = rng() * TAU;
   const r = minD + rng() * (maxD - minD);
   const pk: Pickup = {
