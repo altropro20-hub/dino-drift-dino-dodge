@@ -323,6 +323,17 @@
     color: var(--primary-foreground);
   }
 
+  .fire-btn {
+    width: 4.75rem;
+    height: 4.75rem;
+    font-size: 1.1rem;
+    background: var(--destructive);
+    color: var(--destructive-foreground);
+  }
+  .fire-btn[data-empty="true"] {
+    opacity: 0.5;
+  }
+
   .clash-pop {
     animation: clash-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
   }
