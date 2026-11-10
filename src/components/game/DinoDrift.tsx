@@ -1,16 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Heart, Minus, Pause, Play, Plus, RotateCcw, Swords, Volume2, VolumeX } from "lucide-react";
+import { Coins, Crosshair, Heart, Minus, Pause, Play, Plus, RotateCcw, Swords, Volume2, VolumeX } from "lucide-react";
 
 import {
   DIFFICULTIES,
   DIFFICULTY_ORDER,
   MAX_HEALTH,
   MAX_LEVEL,
+  PICKUPS,
   type Difficulty,
 } from "@/game/config";
-import { createGame, setView, step, type GameState, type InputState } from "@/game/engine";
+import { NO_INPUT, createGame, setView, step, type GameState, type InputState } from "@/game/engine";
 import { renderGame, type Joystick } from "@/game/render";
-import { playClash, playHit, playLose, playWin, setMuted, unlockAudio } from "@/game/sound";
+import {
+  playClash,
+  playCoin,
+  playEmpty,
+  playHit,
+  playKill,
+  playLose,
+  playPickup,
+  playShoot,
+  playWin,
+  setMuted,
+  unlockAudio,
+} from "@/game/sound";
 
 type Screen = "menu" | "playing" | "paused" | "won" | "lost";
 
@@ -19,11 +32,15 @@ interface Hud {
   crashes: number;
   target: number;
   level: number;
+  coins: number;
+  hasGun: boolean;
+  ammo: number;
 }
 
 type Progress = Record<Difficulty, number>;
 const PROGRESS_KEY = "dino-drift-progress-v1";
 const MUTE_KEY = "dino-drift-muted";
+const COINS_KEY = "dino-drift-coins-v1";
 const DEFAULT_PROGRESS: Progress = { easy: 1, normal: 1, hard: 1 };
 
 function createDemo(view: { w: number; h: number }) {
@@ -38,9 +55,18 @@ export function DinoDrift() {
   const joyRef = useRef<(Joystick & { id: number }) | null>(null);
   const keysRef = useRef(new Set<string>());
   const driftRef = useRef(false);
+  const fireRef = useRef(false);
   const sizeRef = useRef({ w: 390, h: 844, dpr: 1, zoom: 0.63 });
   const endTimerRef = useRef<number | null>(null);
-  const hudRef = useRef<Hud>({ health: MAX_HEALTH, crashes: 0, target: 3, level: 1 });
+  const hudRef = useRef<Hud>({
+    health: MAX_HEALTH,
+    crashes: 0,
+    target: 3,
+    level: 1,
+    coins: 0,
+    hasGun: false,
+    ammo: 0,
+  });
 
   const [screen, setScreenState] = useState<Screen>("menu");
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
@@ -50,6 +76,8 @@ export function DinoDrift() {
   const [muted, setMutedState] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
   const [drifting, setDrifting] = useState(false);
+  const [firing, setFiring] = useState(false);
+  const [totalCoins, setTotalCoins] = useState(0);
 
   const setScreen = useCallback((s: Screen) => {
     screenRef.current = s;
@@ -70,6 +98,8 @@ export function DinoDrift() {
         setProgress(p);
         setLevel(p.normal);
       }
+      const c = Number(localStorage.getItem(COINS_KEY) ?? 0);
+      if (Number.isFinite(c) && c > 0) setTotalCoins(Math.floor(c));
       const m = localStorage.getItem(MUTE_KEY) === "1";
       setMutedState(m);
       setMuted(m);
@@ -116,6 +146,7 @@ export function DinoDrift() {
       const right = keys.has("arrowright") || keys.has("d");
       const down = keys.has("arrowdown") || keys.has("s");
       const hb = keys.has(" ") || keys.has("shift") || driftRef.current;
+      const fire = keys.has("f") || keys.has("enter") || fireRef.current;
       let targetAngle: number | null = null;
       const j = joyRef.current;
       if (j) {
@@ -129,6 +160,7 @@ export function DinoDrift() {
         steer: (right ? 1 : 0) - (left ? 1 : 0),
         throttle: down ? -1 : 1,
         handbrake: hb,
+        fire,
       };
     };
 
@@ -140,6 +172,26 @@ export function DinoDrift() {
         } else if (ev.type === "hit") {
           playHit();
           navigator.vibrate?.(120);
+        } else if (ev.type === "coin") {
+          playCoin();
+          setTotalCoins((prev) => {
+            const next = prev + 1;
+            try {
+              localStorage.setItem(COINS_KEY, String(next));
+            } catch {
+              /* ignore */
+            }
+            return next;
+          });
+        } else if (ev.type === "gun" || ev.type === "ammo") {
+          playPickup();
+          navigator.vibrate?.(30);
+        } else if (ev.type === "shoot") {
+          playShoot();
+        } else if (ev.type === "empty") {
+          playEmpty();
+        } else if (ev.type === "kill") {
+          playKill();
         } else if (ev.type === "won") {
           playWin();
           const diff = st.difficulty;
@@ -170,9 +222,20 @@ export function DinoDrift() {
         h.health !== health ||
         h.crashes !== st.crashes ||
         h.target !== st.target ||
-        h.level !== st.level
+        h.level !== st.level ||
+        h.coins !== st.coins ||
+        h.hasGun !== st.gun.has ||
+        h.ammo !== st.gun.ammo
       ) {
-        hudRef.current = { health, crashes: st.crashes, target: st.target, level: st.level };
+        hudRef.current = {
+          health,
+          crashes: st.crashes,
+          target: st.target,
+          level: st.level,
+          coins: st.coins,
+          hasGun: st.gun.has,
+          ammo: st.gun.ammo,
+        };
         setHud(hudRef.current);
       }
     };
@@ -188,7 +251,7 @@ export function DinoDrift() {
       const scr = screenRef.current;
       if (scr === "menu") {
         const wave = Math.sin(st.time * 0.45);
-        step(st, dt, { targetAngle: null, steer: wave * 0.75, throttle: 1, handbrake: wave > 0.88 });
+        step(st, dt, { ...NO_INPUT, steer: wave * 0.75, handbrake: wave > 0.88 });
         st.player.health = MAX_HEALTH;
         st.events.length = 0;
       } else if (scr !== "paused") {
@@ -217,6 +280,8 @@ export function DinoDrift() {
       joyRef.current = null;
       driftRef.current = false;
       setDrifting(false);
+      fireRef.current = false;
+      setFiring(false);
       setDifficulty(diff);
       setLevel(lvl);
       setScreen("playing");
@@ -235,6 +300,8 @@ export function DinoDrift() {
   const togglePause = useCallback(() => {
     if (screenRef.current === "playing") {
       joyRef.current = null;
+      fireRef.current = false;
+      setFiring(false);
       setScreen("paused");
     } else if (screenRef.current === "paused") setScreen("playing");
   }, [setScreen]);
@@ -302,6 +369,11 @@ export function DinoDrift() {
     setDrifting(on);
   };
 
+  const setFire = (on: boolean) => {
+    fireRef.current = on;
+    setFiring(on);
+  };
+
   const toggleMute = () => {
     const m = !muted;
     setMutedState(m);
@@ -347,6 +419,25 @@ export function DinoDrift() {
                   <span key={i} className="health-seg" data-on={i < filledSegs} />
                 ))}
               </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span key={hud.coins} className="hud-pill clash-pop flex items-center gap-1.5 px-3 py-1" aria-label={`${hud.coins} coins`}>
+                  <Coins className="h-5 w-5 text-primary drop-shadow-ink" strokeWidth={2.5} />
+                  <span className="game-label text-xl">{hud.coins}</span>
+                </span>
+                {hud.hasGun && (
+                  <span
+                    key={`ammo-${hud.ammo === 0}`}
+                    className="hud-pill clash-pop flex items-center gap-1.5 px-3 py-1"
+                    data-empty={hud.ammo === 0}
+                    aria-label={`${hud.ammo} bullets`}
+                  >
+                    <Crosshair className="h-5 w-5 text-foreground drop-shadow-ink" strokeWidth={2.5} />
+                    <span className={`game-label text-xl ${hud.ammo === 0 ? "text-destructive-soft" : ""}`}>
+                      {hud.ammo}/{PICKUPS.maxAmmo}
+                    </span>
+                  </span>
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <button data-ui type="button" onClick={toggleMute} className="icon-btn pointer-events-auto" aria-label={muted ? "Unmute" : "Mute"}>
@@ -390,11 +481,44 @@ export function DinoDrift() {
             </button>
           )}
 
+          {screen === "playing" && isTouch && hud.hasGun && (
+            <button
+              data-ui
+              type="button"
+              className="drift-btn fire-btn absolute bottom-[calc(env(safe-area-inset-bottom)+8rem)] right-4"
+              data-active={firing}
+              data-empty={hud.ammo === 0}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                unlockAudio();
+                setFire(true);
+              }}
+              onPointerUp={() => setFire(false)}
+              onPointerCancel={() => setFire(false)}
+              onPointerLeave={() => setFire(false)}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              FIRE
+            </button>
+          )}
+
+          {screen === "playing" && hud.hasGun && hud.ammo === 0 && (
+            <p className="pointer-events-none absolute inset-x-0 bottom-44 text-center game-label text-lg text-destructive-soft">
+              Out of bullets — grab a bullet box!
+            </p>
+          )}
+
           {screen === "playing" && hud.crashes === 0 && (
             <p className="hint-fade pointer-events-none absolute inset-x-0 bottom-28 text-center game-label text-lg">
               {isTouch ? "Drag anywhere to steer" : "← → steer · Space drift · ↓ brake"}
               <br />
               <span className="text-base opacity-90">Make the dinos crash into each other!</span>
+              {difficulty === "hard" && !hud.hasGun && (
+                <>
+                  <br />
+                  <span className="text-base opacity-90">Follow the gold arrow to find the gun</span>
+                </>
+              )}
             </p>
           )}
         </>
@@ -402,6 +526,10 @@ export function DinoDrift() {
 
       {screen === "menu" && (
         <div data-ui className="overlay">
+          <span className="hud-pill safe-top absolute left-4 top-0 mt-1 flex items-center gap-1.5 px-3 py-1" aria-label={`${totalCoins} coins saved`}>
+            <Coins className="h-5 w-5 text-primary drop-shadow-ink" strokeWidth={2.5} />
+            <span className="game-label text-xl">{totalCoins}</span>
+          </span>
           <button type="button" onClick={toggleMute} className="icon-btn safe-top absolute right-4 top-0" aria-label={muted ? "Unmute" : "Mute"}>
             {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
           </button>
@@ -470,6 +598,8 @@ export function DinoDrift() {
               <li>Drag anywhere (or ← →) to steer</li>
               <li>Hold DRIFT (or Space) to slide around corners</li>
               <li>Dinos sneak in from the corners — trick them into each other!</li>
+              <li>Grab coins on every level</li>
+              <li>Hard: find the gun, hold FIRE (or F) and collect bullet boxes</li>
             </ul>
           </div>
         </div>
@@ -498,6 +628,9 @@ export function DinoDrift() {
             <p className="panel-heading">{DIFFICULTIES[difficulty].label} · Level {level}</p>
             <h2 className="game-title text-5xl text-primary">CLEARED!</h2>
             <p className="game-label text-lg">{hud.target} dinos clashed</p>
+            <p className="game-label flex items-center gap-1.5 text-lg">
+              <Coins className="h-5 w-5 text-primary" strokeWidth={2.5} /> +{hud.coins} coins
+            </p>
             {level < MAX_LEVEL && (
               <button type="button" className="btn-game btn-game-primary w-full" onClick={() => startLevel(difficulty, level + 1)}>
                 <Play className="h-5 w-5 fill-current" /> NEXT LEVEL
@@ -520,6 +653,9 @@ export function DinoDrift() {
             <h2 className="game-title text-5xl text-destructive-soft">EATEN!</h2>
             <p className="game-label text-lg">
               {hud.crashes}/{hud.target} clashes
+            </p>
+            <p className="game-label flex items-center gap-1.5 text-lg">
+              <Coins className="h-5 w-5 text-primary" strokeWidth={2.5} /> +{hud.coins} coins
             </p>
             <button type="button" className="btn-game btn-game-primary w-full" onClick={() => startLevel(difficulty, level)}>
               <RotateCcw className="h-5 w-5" /> TRY AGAIN

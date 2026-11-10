@@ -1,4 +1,4 @@
-import { CAR, MAX_HEALTH, getLevelSettings, type Difficulty, type LevelSettings } from "./config";
+import { CAR, MAX_HEALTH, PICKUPS, getLevelSettings, type Difficulty, type LevelSettings } from "./config";
 
 export const TAU = Math.PI * 2;
 
@@ -53,6 +53,32 @@ export interface Dino {
   stepTimer: number;
   stepSide: number;
   age: number;
+  /** Bullet hits left before it goes down. */
+  hp: number;
+}
+
+export type PickupKind = "coin" | "gun" | "ammo";
+
+export interface Pickup {
+  id: number;
+  kind: PickupKind;
+  x: number;
+  y: number;
+  age: number;
+}
+
+export interface Bullet {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+}
+
+export interface Gun {
+  has: boolean;
+  ammo: number;
+  cooldown: number;
 }
 
 export interface Skid {
@@ -98,6 +124,12 @@ export interface FloatText {
 export type GameEvent =
   | { type: "clash"; x: number; y: number }
   | { type: "hit"; x: number; y: number; damage: number }
+  | { type: "coin" }
+  | { type: "gun" }
+  | { type: "ammo"; amount: number }
+  | { type: "shoot" }
+  | { type: "empty" }
+  | { type: "kill"; x: number; y: number }
   | { type: "won" }
   | { type: "lost" };
 
@@ -124,6 +156,14 @@ export interface GameState {
   texts: FloatText[];
   shake: number;
   events: GameEvent[];
+  pickups: Pickup[];
+  bullets: Bullet[];
+  /** Coins collected this level. */
+  coins: number;
+  gun: Gun;
+  coinTimer: number;
+  gunTimer: number;
+  ammoTimer: number;
   invincible: boolean;
   rng: () => number;
 }
@@ -136,15 +176,24 @@ export interface InputState {
   /** 1 = gas, -1 = brake. */
   throttle: number;
   handbrake: boolean;
+  /** Hold to shoot (only does something once you have the gun). */
+  fire: boolean;
 }
 
-export const NO_INPUT: InputState = { targetAngle: null, steer: 0, throttle: 1, handbrake: false };
+export const NO_INPUT: InputState = {
+  targetAngle: null,
+  steer: 0,
+  throttle: 1,
+  handbrake: false,
+  fire: false,
+};
 
 export interface CreateOptions {
   view?: { w: number; h: number };
   seed?: number;
   demo?: boolean;
   initialDinos?: number;
+  initialCoins?: number;
 }
 
 export function createGame(
@@ -185,11 +234,20 @@ export function createGame(
     texts: [],
     shake: 0,
     events: [],
+    pickups: [],
+    bullets: [],
+    coins: 0,
+    gun: { has: false, ammo: 0, cooldown: 0 },
+    coinTimer: PICKUPS.coinEvery,
+    gunTimer: PICKUPS.gunDelay,
+    ammoTimer: PICKUPS.ammoEvery,
     invincible: !!opts.demo,
     rng: mulberry32(opts.seed ?? Math.floor(Math.random() * 1e9)),
   };
   const initial = opts.initialDinos ?? 2;
   for (let i = 0; i < initial; i++) spawnDino(state);
+  const coins = opts.initialCoins ?? 4;
+  for (let i = 0; i < coins; i++) spawnPickup(state, "coin");
   return state;
 }
 
@@ -240,10 +298,32 @@ export function spawnDino(state: GameState, kind?: DinoKind) {
     stepTimer: 0,
     stepSide: 1,
     age: 0,
+    hp: k === "trex" ? 2 : 1,
   };
   state.dinos.push(dino);
   state.sinceSpawn = 0;
   return dino;
+}
+
+/** Drop a pickup somewhere around the car (coins can be further out than the gun). */
+export function spawnPickup(state: GameState, kind: PickupKind) {
+  const { rng, player: p } = state;
+  const reach = Math.max(state.view.w, state.view.h) / 2;
+  const minD = kind === "coin" ? 220 : 300;
+  const maxD = kind === "coin" ? reach * 0.95 : reach + 120;
+  // Coins mostly land ahead of the car so you drive into them.
+  const heading = Math.hypot(p.vx, p.vy) > 60 ? Math.atan2(p.vy, p.vx) : p.angle;
+  const a = kind === "coin" && rng() < 0.8 ? heading + (rng() - 0.5) * 1.6 : rng() * TAU;
+  const r = minD + rng() * (maxD - minD);
+  const pk: Pickup = {
+    id: state.nextId++,
+    kind,
+    x: p.x + Math.cos(a) * r,
+    y: p.y + Math.sin(a) * r,
+    age: 0,
+  };
+  state.pickups.push(pk);
+  return pk;
 }
 
 function addParticle(state: GameState, p: Particle) {
@@ -434,6 +514,153 @@ function clash(state: GameState, a: Dino, b: Dino) {
   state.events.push({ type: "clash", x, y });
 }
 
+function updateGun(state: GameState, dt: number, input: InputState) {
+  const g = state.gun;
+  if (g.cooldown > 0) g.cooldown -= dt;
+  if (!input.fire || !g.has || g.cooldown > 0) return;
+  if (g.ammo <= 0) {
+    g.cooldown = 0.45;
+    state.events.push({ type: "empty" });
+    return;
+  }
+  g.ammo -= 1;
+  g.cooldown = PICKUPS.fireCooldown;
+  const p = state.player;
+  // Soft auto-aim: lock onto the closest dino roughly in front of the car.
+  let aim = p.angle;
+  let best = Number.POSITIVE_INFINITY;
+  for (const d of state.dinos) {
+    const dist = Math.hypot(d.x - p.x, d.y - p.y);
+    if (dist > PICKUPS.autoAimRange || dist >= best) continue;
+    const ang = Math.atan2(d.y - p.y, d.x - p.x);
+    if (Math.abs(angleDiff(ang, p.angle)) > PICKUPS.autoAimCone) continue;
+    best = dist;
+    aim = ang;
+  }
+  const cx = Math.cos(aim);
+  const cy = Math.sin(aim);
+  state.bullets.push({
+    x: p.x + cx * 26,
+    y: p.y + cy * 26,
+    vx: cx * PICKUPS.bulletSpeed + p.vx * 0.4,
+    vy: cy * PICKUPS.bulletSpeed + p.vy * 0.4,
+    life: PICKUPS.bulletLife,
+  });
+  state.events.push({ type: "shoot" });
+}
+
+function updateBullets(state: GameState, dt: number) {
+  if (!state.bullets.length) return;
+  const dead = new Set<number>();
+  const { rng } = state;
+  for (const b of state.bullets) {
+    b.life -= dt;
+    // two half-steps so fast bullets don't skip over a dino
+    for (let sub = 0; sub < 2 && b.life > 0; sub++) {
+      b.x += b.vx * dt * 0.5;
+      b.y += b.vy * dt * 0.5;
+      for (const d of state.dinos) {
+        if (dead.has(d.id)) continue;
+        if (Math.hypot(d.x - b.x, d.y - b.y) > d.radius + 8) continue;
+        b.life = 0;
+        d.hp -= 1;
+        d.stun = Math.max(d.stun, 0.5);
+        d.vx += b.vx * 0.25;
+        d.vy += b.vy * 0.25;
+        const n = d.hp <= 0 ? 14 : 5;
+        for (let i = 0; i < n; i++) {
+          const ang = rng() * TAU;
+          const sp = 80 + rng() * 220;
+          addParticle(state, {
+            kind: i % 2 ? "debris" : "fire",
+            x: d.x,
+            y: d.y,
+            vx: Math.cos(ang) * sp,
+            vy: Math.sin(ang) * sp,
+            life: 0.4 + rng() * 0.4,
+            maxLife: 0.8,
+            size: 4 + rng() * 5,
+          });
+        }
+        if (d.hp <= 0) {
+          dead.add(d.id);
+          state.texts.push({ text: "POW!", x: d.x, y: d.y - 20, life: 0.8, maxLife: 0.8, big: false });
+          state.shake = Math.max(state.shake, 6);
+          state.events.push({ type: "kill", x: d.x, y: d.y });
+        }
+        break;
+      }
+    }
+  }
+  state.bullets = state.bullets.filter((b) => b.life > 0);
+  if (dead.size) state.dinos = state.dinos.filter((d) => !dead.has(d.id));
+}
+
+function updatePickups(state: GameState, dt: number) {
+  const p = state.player;
+  const g = state.gun;
+  const farLimit = Math.max(state.view.w, state.view.h) * 1.6;
+  const coinLimit = Math.max(state.view.w, state.view.h) * 0.9;
+  const reach = CAR.radius + PICKUPS.pickRadius;
+  const keep: Pickup[] = [];
+  for (const pk of state.pickups) {
+    pk.age += dt;
+    const dist = Math.hypot(pk.x - p.x, pk.y - p.y);
+    if (dist > (pk.kind === "coin" ? coinLimit : farLimit)) {
+      if (pk.kind === "gun") state.gunTimer = 0.5;
+      continue; // left behind — a fresh one will appear nearer
+    }
+    if (dist > reach) {
+      keep.push(pk);
+      continue;
+    }
+    if (pk.kind === "coin") {
+      state.coins += 1;
+      state.texts.push({ text: "+1", x: pk.x, y: pk.y - 16, life: 0.7, maxLife: 0.7, big: false });
+      state.events.push({ type: "coin" });
+    } else if (pk.kind === "gun") {
+      g.has = true;
+      g.ammo = Math.min(PICKUPS.maxAmmo, g.ammo + PICKUPS.gunAmmo);
+      state.texts.push({ text: "GUN!", x: pk.x, y: pk.y - 20, life: 1.1, maxLife: 1.1, big: false });
+      state.events.push({ type: "gun" });
+    } else {
+      if (g.ammo >= PICKUPS.maxAmmo) {
+        keep.push(pk); // full — leave it for later
+        continue;
+      }
+      const amount = Math.min(PICKUPS.ammoPerBox, PICKUPS.maxAmmo - g.ammo);
+      g.ammo += amount;
+      state.texts.push({ text: `+${amount} AMMO`, x: pk.x, y: pk.y - 20, life: 1, maxLife: 1, big: false });
+      state.events.push({ type: "ammo", amount });
+    }
+  }
+  state.pickups = keep;
+
+  const count = (k: PickupKind) => state.pickups.reduce((n, pk) => n + (pk.kind === k ? 1 : 0), 0);
+
+  // Coins: every level, every difficulty.
+  state.coinTimer -= dt;
+  if (state.coinTimer <= 0 && count("coin") < PICKUPS.maxCoins) {
+    spawnPickup(state, "coin");
+    state.coinTimer = PICKUPS.coinEvery;
+  }
+
+  // Gun: Hard only, one per level.
+  if (state.settings.guns && !g.has && count("gun") === 0) {
+    state.gunTimer -= dt;
+    if (state.gunTimer <= 0) spawnPickup(state, "gun");
+  }
+
+  // Bullet boxes: only once you own the gun (bullets run out).
+  if (g.has && g.ammo < PICKUPS.maxAmmo && count("ammo") < PICKUPS.maxAmmoBoxes) {
+    state.ammoTimer -= dt * (g.ammo === 0 ? 2.5 : 1);
+    if (state.ammoTimer <= 0) {
+      spawnPickup(state, "ammo");
+      state.ammoTimer = PICKUPS.ammoEvery;
+    }
+  }
+}
+
 function handleCollisions(state: GameState) {
   const dead = new Set<number>();
   const ds = state.dinos;
@@ -528,13 +755,16 @@ export function step(state: GameState, rawDt: number, input: InputState) {
 
   if (state.status === "playing") {
     updatePlayer(state, dt, input);
+    updateGun(state, dt, input);
   } else {
-    updatePlayer(state, dt, { targetAngle: null, steer: 0, throttle: -1, handbrake: false });
+    updatePlayer(state, dt, { ...NO_INPUT, throttle: -1 });
   }
   updateDinos(state, dt);
+  updateBullets(state, dt);
 
   if (state.status === "playing") {
     handleCollisions(state);
+    updatePickups(state, dt);
 
     state.spawnTimer -= dt;
     const alive = state.dinos.length;

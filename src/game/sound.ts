@@ -79,3 +79,36 @@ export function playLose() {
   if (!a) return;
   [392, 330, 262, 196].forEach((f, i) => tone(a, "sawtooth", f, f * 0.97, 0.25, 0.12, i * 0.16));
 }
+
+export function playCoin() {
+  const a = ready();
+  if (!a) return;
+  tone(a, "square", 988, 988, 0.07, 0.08);
+  tone(a, "square", 1319, 1319, 0.16, 0.08, 0.06);
+}
+
+export function playPickup() {
+  const a = ready();
+  if (!a) return;
+  [440, 660, 880].forEach((f, i) => tone(a, "triangle", f, f * 1.02, 0.14, 0.2, i * 0.06));
+}
+
+export function playShoot() {
+  const a = ready();
+  if (!a) return;
+  noiseBurst(a, 0.12, 3000, 300, 0.35);
+  tone(a, "square", 320, 90, 0.08, 0.12);
+}
+
+export function playEmpty() {
+  const a = ready();
+  if (!a) return;
+  tone(a, "square", 1800, 1600, 0.03, 0.08);
+}
+
+export function playKill() {
+  const a = ready();
+  if (!a) return;
+  noiseBurst(a, 0.3, 1200, 150, 0.45);
+  tone(a, "sawtooth", 260, 70, 0.25, 0.15);
+}

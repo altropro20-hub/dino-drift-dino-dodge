@@ -1,4 +1,4 @@
-import type { Dino, GameState } from "./engine";
+import type { Dino, GameState, Pickup } from "./engine";
 import { PALETTE } from "./palette";
 import { CHUNK, getChunk } from "./world";
 
@@ -250,7 +250,145 @@ function drawCar(ctx: CanvasRenderingContext2D, state: GameState) {
   roundRect(ctx, -24, 5, 3, 5, 1.2);
   ctx.fill();
 
+  if (state.gun.has) {
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = PALETTE.gunMetal;
+    ctx.beginPath();
+    ctx.arc(-3, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    roundRect(ctx, -2, -2, 24, 4, 1.5);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.gunMetalLight;
+    roundRect(ctx, 2, -1, 16, 1.5, 0.75);
+    ctx.fill();
+  }
+
   ctx.restore();
+}
+
+function drawCoin(ctx: CanvasRenderingContext2D, pk: Pickup, time: number) {
+  const phase = time * 3 + pk.id * 0.9;
+  const bob = Math.sin(phase) * 3;
+  const spin = Math.abs(Math.cos(phase * 0.8));
+  ctx.fillStyle = PALETTE.shadow;
+  ctx.beginPath();
+  ctx.ellipse(0, 11, 10 * (0.5 + spin * 0.5), 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.translate(0, bob - 4);
+  ctx.scale(0.25 + spin * 0.75, 1);
+  ctx.fillStyle = PALETTE.coinDark;
+  ctx.beginPath();
+  ctx.arc(0, 0, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.coin;
+  ctx.beginPath();
+  ctx.arc(-1, -1, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.coinDark;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(-1, -1, 6, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.coinShine;
+  ctx.beginPath();
+  ctx.ellipse(-5, -5, 2.2, 3.4, 0.6, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawGlow(ctx: CanvasRenderingContext2D, time: number, r: number) {
+  const pulse = 1 + Math.sin(time * 5) * 0.12;
+  ctx.fillStyle = PALETTE.pickupGlow;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * pulse, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawGunPickup(ctx: CanvasRenderingContext2D, pk: Pickup, time: number) {
+  drawGlow(ctx, time, 30);
+  ctx.translate(0, Math.sin(time * 3) * 2);
+  ctx.rotate(-0.35);
+  ctx.fillStyle = PALETTE.shadow;
+  roundRect(ctx, -14, 4, 32, 12, 4);
+  ctx.fill();
+  // barrel + slide
+  ctx.fillStyle = PALETTE.gunMetal;
+  roundRect(ctx, -14, -9, 32, 10, 3);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.gunMetalLight;
+  roundRect(ctx, -10, -8, 24, 3, 1.5);
+  ctx.fill();
+  // grip
+  ctx.fillStyle = PALETTE.gunGrip;
+  ctx.beginPath();
+  ctx.moveTo(-13, 0);
+  ctx.lineTo(-4, 0);
+  ctx.lineTo(-1, 13);
+  ctx.lineTo(-11, 13);
+  ctx.closePath();
+  ctx.fill();
+  // trigger guard
+  ctx.strokeStyle = PALETTE.gunMetal;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(1, 2, 4, 0, Math.PI);
+  ctx.stroke();
+  void pk;
+}
+
+function drawAmmoPickup(ctx: CanvasRenderingContext2D, pk: Pickup, time: number) {
+  drawGlow(ctx, time + pk.id, 26);
+  ctx.fillStyle = PALETTE.shadow;
+  roundRect(ctx, -15, -6, 32, 22, 4);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.ammoBoxDark;
+  roundRect(ctx, -16, -12, 32, 24, 4);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.ammoBox;
+  roundRect(ctx, -14, -10, 28, 20, 3);
+  ctx.fill();
+  for (const bx of [-8, 0, 8]) {
+    ctx.fillStyle = PALETTE.bulletCasing;
+    roundRect(ctx, bx - 2.5, -4, 5, 10, 1);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.bullet;
+    ctx.beginPath();
+    ctx.ellipse(bx, -4, 2.5, 3.5, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawPickups(ctx: CanvasRenderingContext2D, state: GameState) {
+  for (const pk of state.pickups) {
+    const pop = Math.min(1, pk.age / 0.3);
+    ctx.save();
+    ctx.translate(pk.x, pk.y);
+    ctx.scale(pop, pop);
+    if (pk.kind === "coin") drawCoin(ctx, pk, state.time);
+    else if (pk.kind === "gun") drawGunPickup(ctx, pk, state.time);
+    else drawAmmoPickup(ctx, pk, state.time);
+    ctx.restore();
+  }
+}
+
+function drawBullets(ctx: CanvasRenderingContext2D, state: GameState) {
+  ctx.lineCap = "round";
+  for (const b of state.bullets) {
+    const sp = Math.hypot(b.vx, b.vy) || 1;
+    const tx = (b.vx / sp) * 22;
+    const ty = (b.vy / sp) * 22;
+    ctx.strokeStyle = PALETTE.bulletTrail;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(b.x - tx, b.y - ty);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.strokeStyle = PALETTE.bullet;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(b.x - tx * 0.4, b.y - ty * 0.4);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
 }
 
 function drawParticles(ctx: CanvasRenderingContext2D, state: GameState) {
@@ -295,10 +433,15 @@ function drawTexts(ctx: CanvasRenderingContext2D, state: GameState) {
 }
 
 function drawIndicators(ctx: CanvasRenderingContext2D, state: GameState, o: RenderOptions) {
+  const targets: { x: number; y: number; color: string }[] = [];
+  for (const pk of state.pickups) {
+    if (pk.kind !== "coin") targets.push({ x: pk.x, y: pk.y, color: PALETTE.pickupIndicator });
+  }
+  for (const d of state.dinos) targets.push({ x: d.x, y: d.y, color: PALETTE.indicator });
   const { cssW, cssH, zoom } = o;
   const pad = 22;
   const topPad = 110;
-  for (const d of state.dinos) {
+  for (const d of targets) {
     const sx = (d.x - state.cam.x) * zoom + cssW / 2;
     const sy = (d.y - state.cam.y) * zoom + cssH / 2;
     if (sx > -10 && sx < cssW + 10 && sy > -10 && sy < cssH + 10) continue;
@@ -318,7 +461,7 @@ function drawIndicators(ctx: CanvasRenderingContext2D, state: GameState, o: Rend
     ctx.translate(ix, iy);
     ctx.rotate(ang);
     ctx.globalAlpha = 0.85;
-    ctx.fillStyle = PALETTE.indicator;
+    ctx.fillStyle = d.color;
     ctx.beginPath();
     ctx.moveTo(size, 0);
     ctx.lineTo(-size * 0.8, -size * 0.8);
@@ -388,7 +531,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, o: R
   }
   ctx.globalAlpha = 1;
 
+  drawPickups(ctx, state);
   for (const d of state.dinos) drawDino(ctx, d, state.time);
+  drawBullets(ctx, state);
   drawCar(ctx, state);
   drawParticles(ctx, state);
   drawTexts(ctx, state);
