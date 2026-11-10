@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { DIFFICULTIES, getLevelSettings } from "@/game/config";
-import { NO_INPUT, createGame, spawnDino, step, type Dino, type GameState } from "@/game/engine";
+import { DIFFICULTIES, PICKUPS, getLevelSettings, type Difficulty } from "@/game/config";
+import {
+  NO_INPUT,
+  createGame,
+  spawnDino,
+  spawnPickup,
+  step,
+  type Dino,
+  type GameState,
+} from "@/game/engine";
 
 function placeDino(state: GameState, x: number, y: number, vx: number): Dino {
   const d = spawnDino(state, "raptor");
@@ -82,5 +90,120 @@ describe("difficulty", () => {
     expect(l1.target).toBe(3);
     expect(l5.target).toBe(7);
     expect(l5.maxDinos).toBeGreaterThan(l1.maxDinos);
+  });
+});
+
+function quietGame(difficulty: Difficulty) {
+  const g = createGame(difficulty, 1, { seed: 7, initialDinos: 0, view: { w: 600, h: 1000 } });
+  g.invincible = true;
+  g.spawnTimer = 1e9;
+  g.sinceSpawn = -1e9;
+  return g;
+}
+
+function run(g: GameState, seconds: number, fire = false) {
+  for (let t = 0; t < seconds; t += 1 / 30) {
+    g.spawnTimer = 1e9;
+    g.sinceSpawn = -1e9;
+    step(g, 1 / 30, { ...NO_INPUT, throttle: 0, fire });
+  }
+}
+
+/** Put a pickup right under the car so the next step grabs it. */
+function dropOnCar(g: GameState, kind: "coin" | "gun" | "ammo") {
+  const pk = spawnPickup(g, kind);
+  pk.x = g.player.x;
+  pk.y = g.player.y;
+}
+
+describe("coins", () => {
+  it.each(["easy", "normal", "hard"] as const)("coins appear on %s", (diff) => {
+    const g = quietGame(diff);
+    run(g, 2);
+    expect(g.pickups.some((p) => p.kind === "coin")).toBe(true);
+  });
+
+  it("driving over a coin collects it", () => {
+    const g = quietGame("easy");
+    dropOnCar(g, "coin");
+    step(g, 1 / 60, NO_INPUT);
+    expect(g.coins).toBe(1);
+  });
+});
+
+describe("gun (Hard only)", () => {
+  it.each(["easy", "normal"] as const)("no gun ever appears on %s", (diff) => {
+    const g = quietGame(diff);
+    run(g, 30);
+    expect(g.pickups.some((p) => p.kind === "gun")).toBe(false);
+  });
+
+  it("a gun appears on Hard", () => {
+    const g = quietGame("hard");
+    run(g, PICKUPS.gunDelay + 1);
+    expect(g.pickups.some((p) => p.kind === "gun")).toBe(true);
+  });
+
+  it("picking up the gun loads 12 bullets", () => {
+    const g = quietGame("hard");
+    dropOnCar(g, "gun");
+    step(g, 1 / 60, NO_INPUT);
+    expect(g.gun.has).toBe(true);
+    expect(g.gun.ammo).toBe(12);
+  });
+
+  it("each shot uses one bullet and bullets run out", () => {
+    const g = quietGame("hard");
+    g.gun.has = true;
+    g.gun.ammo = 3;
+    g.ammoTimer = 1e9;
+    run(g, 3, true);
+    expect(g.gun.ammo).toBe(0);
+  });
+
+  it("without the gun, fire does nothing", () => {
+    const g = quietGame("hard");
+    run(g, 1, true);
+    expect(g.bullets.length).toBe(0);
+  });
+
+  it("shooting a dino removes it but does not count as a clash", () => {
+    const g = quietGame("hard");
+    g.gun.has = true;
+    g.gun.ammo = 5;
+    const d = spawnDino(g, "raptor");
+    d.x = g.player.x + Math.cos(g.player.angle) * 200;
+    d.y = g.player.y + Math.sin(g.player.angle) * 200;
+    d.age = 5;
+    d.stun = 5;
+    run(g, 0.5, true);
+    expect(g.dinos.length).toBe(0);
+    expect(g.crashes).toBe(0);
+  });
+});
+
+describe("bullet boxes", () => {
+  it("bullet boxes only appear once you have the gun", () => {
+    const g = quietGame("hard");
+    g.gunTimer = 1e9; // keep the gun from spawning
+    run(g, 20);
+    expect(g.pickups.some((p) => p.kind === "ammo")).toBe(false);
+    g.gun.has = true;
+    g.gun.ammo = 0;
+    run(g, PICKUPS.ammoEvery + 1);
+    expect(g.pickups.some((p) => p.kind === "ammo")).toBe(true);
+  });
+
+  it("a bullet box adds 8 bullets, up to the 30 max", () => {
+    const g = quietGame("hard");
+    g.gun.has = true;
+    g.gun.ammo = 2;
+    dropOnCar(g, "ammo");
+    step(g, 1 / 60, NO_INPUT);
+    expect(g.gun.ammo).toBe(10);
+    g.gun.ammo = 27;
+    dropOnCar(g, "ammo");
+    step(g, 1 / 60, NO_INPUT);
+    expect(g.gun.ammo).toBe(30);
   });
 });
