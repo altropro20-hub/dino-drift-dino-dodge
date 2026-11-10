@@ -309,9 +309,11 @@ export function spawnDino(state: GameState, kind?: DinoKind) {
 export function spawnPickup(state: GameState, kind: PickupKind) {
   const { rng, player: p } = state;
   const reach = Math.max(state.view.w, state.view.h) / 2;
-  const minD = kind === "coin" ? 150 : 300;
-  const maxD = kind === "coin" ? reach * 0.85 : reach + 120;
-  const a = rng() * TAU;
+  const minD = kind === "coin" ? 220 : 300;
+  const maxD = kind === "coin" ? reach * 0.95 : reach + 120;
+  // Coins mostly land ahead of the car so you drive into them.
+  const heading = Math.hypot(p.vx, p.vy) > 60 ? Math.atan2(p.vy, p.vx) : p.angle;
+  const a = kind === "coin" && rng() < 0.8 ? heading + (rng() - 0.5) * 1.6 : rng() * TAU;
   const r = minD + rng() * (maxD - minD);
   const pk: Pickup = {
     id: state.nextId++,
@@ -598,12 +600,13 @@ function updatePickups(state: GameState, dt: number) {
   const p = state.player;
   const g = state.gun;
   const farLimit = Math.max(state.view.w, state.view.h) * 1.6;
+  const coinLimit = Math.max(state.view.w, state.view.h) * 0.9;
   const reach = CAR.radius + PICKUPS.pickRadius;
   const keep: Pickup[] = [];
   for (const pk of state.pickups) {
     pk.age += dt;
     const dist = Math.hypot(pk.x - p.x, pk.y - p.y);
-    if (dist > farLimit) {
+    if (dist > (pk.kind === "coin" ? coinLimit : farLimit)) {
       if (pk.kind === "gun") state.gunTimer = 0.5;
       continue; // left behind — a fresh one will appear nearer
     }
