@@ -1,4 +1,17 @@
-import { CAR, MAX_HEALTH, PICKUPS, getLevelSettings, type Difficulty, type LevelSettings } from "./config";
+import {
+  CAR,
+  CHASERS,
+  MAX_HEALTH,
+  PICKUPS,
+  VEHICLES,
+  getLevelSettings,
+  type ChaserConfig,
+  type ChaserId,
+  type Difficulty,
+  type LevelSettings,
+  type VehicleId,
+  type VehicleStats,
+} from "./config";
 
 export const TAU = Math.PI * 2;
 
@@ -35,6 +48,7 @@ export interface Player {
   lastRear: { lx: number; ly: number; rx: number; ry: number } | null;
 }
 
+/** Small or big variant of whatever chases you ("raptor" = small, "trex" = big). */
 export type DinoKind = "raptor" | "trex";
 
 export interface Dino {
@@ -139,6 +153,10 @@ export interface GameState {
   difficulty: Difficulty;
   level: number;
   settings: LevelSettings;
+  vehicle: VehicleId;
+  stats: VehicleStats;
+  chaserId: ChaserId;
+  chaser: ChaserConfig;
   player: Player;
   dinos: Dino[];
   nextId: number;
@@ -194,6 +212,7 @@ export interface CreateOptions {
   demo?: boolean;
   initialDinos?: number;
   initialCoins?: number;
+  vehicle?: VehicleId;
 }
 
 export function createGame(
@@ -202,15 +221,21 @@ export function createGame(
   opts: CreateOptions = {},
 ): GameState {
   const settings = getLevelSettings(difficulty, level);
+  const vehicle = opts.vehicle ?? "car";
+  const vc = VEHICLES[vehicle];
   const state: GameState = {
     difficulty,
     level,
     settings,
+    vehicle,
+    stats: vc.stats,
+    chaserId: vc.chaser,
+    chaser: CHASERS[vc.chaser],
     player: {
       x: 0,
       y: 0,
       vx: 0,
-      vy: -60,
+      vy: -Math.max(60, vc.stats.minSpeed),
       angle: -Math.PI / 2,
       health: MAX_HEALTH,
       invuln: 0,
@@ -273,7 +298,7 @@ export function spawnPoint(state: GameState) {
 }
 
 export function spawnDino(state: GameState, kind?: DinoKind) {
-  const { rng, settings } = state;
+  const { rng, settings, chaser } = state;
   const k: DinoKind = kind ?? (rng() < settings.trexChance ? "trex" : "raptor");
   let pt = spawnPoint(state);
   for (let i = 0; i < 6; i++) {
@@ -290,7 +315,7 @@ export function spawnDino(state: GameState, kind?: DinoKind) {
     vx: 0,
     vy: 0,
     angle,
-    radius: k === "trex" ? 30 : 20,
+    radius: chaser.radius[k === "trex" ? 1 : 0],
     speedMul: 0.92 + rng() * 0.16,
     turnMul: 0.9 + rng() * 0.2,
     stun: 0,
@@ -341,6 +366,7 @@ function addDecal(state: GameState, d: Decal) {
 
 function updatePlayer(state: GameState, dt: number, input: InputState) {
   const p = state.player;
+  const CARS = state.stats;
   const speed = Math.hypot(p.vx, p.vy);
   const turnFactor = clamp(speed / 150, 0.25, 1);
   let turn: number;
@@ -349,7 +375,8 @@ function updatePlayer(state: GameState, dt: number, input: InputState) {
   } else {
     turn = clamp(input.steer, -1, 1);
   }
-  const turnRate = (input.handbrake ? CAR.handbrakeTurnRate : CAR.turnRate) * turnFactor;
+  const turnFactor2 = CARS.minSpeed > 0 ? 1 : turnFactor;
+  const turnRate = (input.handbrake ? CARS.handbrakeTurnRate : CARS.turnRate) * turnFactor2;
   p.angle += turn * turnRate * dt;
 
   const fx = Math.cos(p.angle);
@@ -358,14 +385,14 @@ function updatePlayer(state: GameState, dt: number, input: InputState) {
   let lat = -p.vx * fy + p.vy * fx;
 
   if (input.throttle < 0) {
-    fwd -= CAR.brake * dt;
-    if (fwd < -120) fwd = -120;
+    fwd -= CARS.brake * dt;
   } else {
-    fwd += (input.handbrake ? CAR.accel * 0.35 : CAR.accel * input.throttle) * dt;
+    fwd += (input.handbrake ? CARS.accel * 0.35 : CARS.accel * input.throttle) * dt;
   }
   fwd *= Math.exp(-(input.handbrake ? 0.9 : 0.35) * dt);
-  if (fwd > CAR.maxSpeed) fwd = CAR.maxSpeed;
-  lat *= Math.exp(-(input.handbrake ? CAR.handbrakeGrip : CAR.grip) * dt);
+  if (fwd > CARS.maxSpeed) fwd = CARS.maxSpeed;
+  if (fwd < CARS.minSpeed) fwd = CARS.minSpeed;
+  lat *= Math.exp(-(input.handbrake ? CARS.handbrakeGrip : CARS.grip) * dt);
 
   p.vx = fx * fwd - fy * lat;
   p.vy = fy * fwd + fx * lat;
@@ -376,20 +403,23 @@ function updatePlayer(state: GameState, dt: number, input: InputState) {
   if (p.invuln > 0) p.invuln -= dt;
 
   // Skid marks + drift dust
-  const rx = p.x - fx * 14;
-  const ry = p.y - fy * 14;
-  const lx = rx - fy * 9;
-  const ly = ry + fx * 9;
-  const rrx = rx + fy * 9;
-  const rry = ry - fx * 9;
-  if (p.slip > 85 || (input.handbrake && speed > 120)) {
+  const back = CARS.radius * 0.78;
+  const side = CARS.radius * (state.vehicle === "bike" ? 0.15 : 0.5);
+  const rx = p.x - fx * back;
+  const ry = p.y - fy * back;
+  const lx = rx - fy * side;
+  const ly = ry + fx * side;
+  const rrx = rx + fy * side;
+  const rry = ry - fx * side;
+  const sliding = p.slip > 85 || (input.handbrake && speed > 120);
+  if (sliding || (CARS.alwaysTrail && speed > 60)) {
     if (p.lastRear) {
       state.skids.push({ x1: p.lastRear.lx, y1: p.lastRear.ly, x2: lx, y2: ly, life: 5 });
       state.skids.push({ x1: p.lastRear.rx, y1: p.lastRear.ry, x2: rrx, y2: rry, life: 5 });
       if (state.skids.length > 700) state.skids.splice(0, state.skids.length - 700);
     }
     p.lastRear = { lx, ly, rx: rrx, ry: rry };
-    if (state.rng() < 0.5) {
+    if (sliding && state.rng() < 0.5) {
       addParticle(state, {
         kind: "dust",
         x: state.rng() < 0.5 ? lx : rrx,
@@ -409,6 +439,8 @@ function updatePlayer(state: GameState, dt: number, input: InputState) {
 function updateDinos(state: GameState, dt: number) {
   const p = state.player;
   const s = state.settings;
+  const c = state.chaser;
+  const vf = state.stats.maxSpeed / CAR.maxSpeed;
   const chasing = state.status === "playing";
   const farLimit = Math.max(state.view.w, state.view.h) * 1.6;
 
@@ -432,13 +464,13 @@ function updateDinos(state: GameState, dt: number) {
       d.vx *= damp;
       d.vy *= damp;
     } else {
-      const lead = d.kind === "raptor" ? 0.35 : 0.15;
+      const lead = c.lead[d.kind === "trex" ? 1 : 0];
       const tx = p.x + p.vx * lead;
       const ty = p.y + p.vy * lead;
       const desired = Math.atan2(ty - d.y, tx - d.x);
-      const maxTurn = s.dinoTurn * d.turnMul * (d.kind === "trex" ? 0.8 : 1) * dt;
+      const maxTurn = s.dinoTurn * c.turnMul * d.turnMul * (d.kind === "trex" ? 0.8 : 1) * dt;
       d.angle += clamp(angleDiff(desired, d.angle), -maxTurn, maxTurn);
-      let target = s.dinoSpeed * d.speedMul * (d.kind === "trex" ? 0.88 : 1);
+      let target = s.dinoSpeed * vf * c.speedMul * d.speedMul * (d.kind === "trex" ? 0.88 : 1);
       if (dist > 900) target *= 1.3; // catch-up sprint
       const k = 1 - Math.exp(-2.2 * dt);
       d.vx += (Math.cos(d.angle) * target - d.vx) * k;
@@ -451,9 +483,25 @@ function updateDinos(state: GameState, dt: number) {
     d.anim += dt * (spd / 22);
     d.stepTimer -= dt * Math.min(1.4, spd / 200);
     if (d.stepTimer <= 0 && spd > 40) {
-      d.stepTimer = d.kind === "trex" ? 0.24 : 0.16;
+      d.stepTimer = c.trail === "footprint" ? (d.kind === "trex" ? 0.24 : 0.16) : 0.05;
       d.stepSide *= -1;
       const off = d.kind === "trex" ? 11 : 7;
+      if (c.trail === "smoke" || c.trail === "wake") {
+        const bx = d.x - Math.cos(d.angle) * d.radius;
+        const by = d.y - Math.sin(d.angle) * d.radius;
+        addParticle(state, {
+          kind: c.trail === "smoke" ? "smoke" : "dust",
+          x: bx - Math.sin(d.angle) * off * d.stepSide * 0.6,
+          y: by + Math.cos(d.angle) * off * d.stepSide * 0.6,
+          vx: -d.vx * 0.1,
+          vy: -d.vy * 0.1,
+          life: c.trail === "smoke" ? 0.55 : 0.7,
+          maxLife: c.trail === "smoke" ? 0.55 : 0.7,
+          size: (d.kind === "trex" ? 7 : 4.5) * (c.trail === "smoke" ? 1 : 1.2),
+        });
+        continue;
+      }
+      if (c.trail !== "footprint") continue;
       addDecal(state, {
         kind: "footprint",
         x: d.x - Math.sin(d.angle) * off * d.stepSide,
@@ -464,6 +512,24 @@ function updateDinos(state: GameState, dt: number) {
         scale: d.kind === "trex" ? 1.5 : 1,
       });
     }
+  }
+}
+
+function blast(state: GameState, x: number, y: number, n: number) {
+  const { rng } = state;
+  for (let i = 0; i < n; i++) {
+    const ang = rng() * TAU;
+    const sp = 60 + rng() * 240;
+    addParticle(state, {
+      kind: i % 3 === 0 ? "smoke" : i % 3 === 1 ? "fire" : "debris",
+      x,
+      y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp,
+      life: 0.4 + rng() * 0.5,
+      maxLife: 0.9,
+      size: 5 + rng() * 9,
+    });
   }
 }
 
@@ -601,7 +667,7 @@ function updatePickups(state: GameState, dt: number) {
   const g = state.gun;
   const farLimit = Math.max(state.view.w, state.view.h) * 1.6;
   const coinLimit = Math.max(state.view.w, state.view.h) * 0.9;
-  const reach = CAR.radius + PICKUPS.pickRadius;
+  const reach = state.stats.radius + PICKUPS.pickRadius;
   const keep: Pickup[] = [];
   for (const pk of state.pickups) {
     pk.age += dt;
@@ -682,14 +748,36 @@ function handleCollisions(state: GameState) {
   if (dead.size) state.dinos = ds.filter((d) => !dead.has(d.id));
 
   const p = state.player;
+  const c = state.chaser;
+  const blown = new Set<number>();
   for (const d of state.dinos) {
     const dx = p.x - d.x;
     const dy = p.y - d.y;
     const dist = Math.hypot(dx, dy) || 1;
-    const minD = d.radius + CAR.radius;
+    const minD = d.radius + state.stats.radius;
     if (dist >= minD) continue;
     const nx = dx / dist;
     const ny = dy / dist;
+    const damage = state.invincible
+      ? 0
+      : Math.round(c.damage[d.kind === "trex" ? 1 : 0] * state.settings.damageMul * state.stats.armor);
+    if (c.explodes) {
+      // Missiles and drones blow up on impact (no clash point, but they're gone).
+      blown.add(d.id);
+      blast(state, d.x, d.y, 16);
+      state.texts.push({ text: "BOOM!", x: d.x, y: d.y - 20, life: 0.8, maxLife: 0.8, big: false });
+      state.shake = Math.max(state.shake, 12);
+      p.vx += nx * 200;
+      p.vy += ny * 200;
+      if (p.invuln > 0) continue;
+      p.health = Math.max(0, p.health - damage);
+      p.invuln = 1.1;
+      if (damage > 0) {
+        state.texts.push({ text: `-${damage}`, x: p.x, y: p.y - 30, life: 0.8, maxLife: 0.8, big: false });
+      }
+      state.events.push({ type: "hit", x: p.x, y: p.y, damage });
+      continue;
+    }
     // separate
     const push = minD - dist;
     p.x += nx * push * 0.6;
@@ -697,9 +785,6 @@ function handleCollisions(state: GameState) {
     d.x -= nx * push * 0.4;
     d.y -= ny * push * 0.4;
     if (p.invuln > 0 || d.stun > 0) continue;
-    const damage = state.invincible
-      ? 0
-      : Math.round((d.kind === "trex" ? 28 : 16) * state.settings.damageMul);
     p.health = Math.max(0, p.health - damage);
     p.invuln = 1.1;
     p.vx += nx * 240;
@@ -713,6 +798,7 @@ function handleCollisions(state: GameState) {
     }
     state.events.push({ type: "hit", x: p.x, y: p.y, damage });
   }
+  if (blown.size) state.dinos = state.dinos.filter((d) => !blown.has(d.id));
 }
 
 function updateEffects(state: GameState, dt: number) {

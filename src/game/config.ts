@@ -69,17 +69,265 @@ export interface LevelSettings {
 export const MAX_HEALTH = 100;
 export const MAX_LEVEL = 99;
 
-export const CAR = {
-  maxSpeed: 440,
-  accel: 720,
-  brake: 900,
-  turnRate: 3.4,
-  handbrakeTurnRate: 4.8,
+export type VehicleId = "car" | "bike" | "truck" | "tank" | "boat" | "jet";
+export type ChaserId = "dino" | "bull" | "yeti" | "drone" | "shark" | "missile";
+export type ThemeId = "jungle" | "desert" | "snow" | "mud" | "ocean" | "sky";
+
+export const VEHICLE_ORDER: VehicleId[] = ["car", "bike", "truck", "tank", "boat", "jet"];
+
+export interface VehicleStats {
+  maxSpeed: number;
+  accel: number;
+  brake: number;
+  turnRate: number;
+  handbrakeTurnRate: number;
   /** Lateral grip: lower = more slippery. */
-  grip: 2.6,
-  handbrakeGrip: 0.7,
-  radius: 18,
+  grip: number;
+  handbrakeGrip: number;
+  radius: number;
+  /** Slowest forward speed (negative = how fast it reverses; jets can't stop). */
+  minSpeed: number;
+  /** Multiplier on damage taken: lower = tougher. */
+  armor: number;
+  /** Leaves a trail all the time (tank tracks, boat wake, jet contrail), not just when sliding. */
+  alwaysTrail: boolean;
+}
+
+export interface VehicleConfig {
+  name: string;
+  blurb: string;
+  /** Coins needed to buy it in the Garage. 0 = owned from the start. */
+  price: number;
+  theme: ThemeId;
+  chaser: ChaserId;
+  stats: VehicleStats;
+}
+
+export interface ChaserConfig {
+  /** Plural, lowercase: "dinos". */
+  name: string;
+  smallName: string;
+  bigName: string;
+  speedMul: number;
+  turnMul: number;
+  /** [small, big] */
+  radius: [number, number];
+  damage: [number, number];
+  /** How far ahead (seconds) it aims at where you're going. [small, big] */
+  lead: [number, number];
+  /** Blows up when it hits you (missiles, drones) instead of biting and bouncing off. */
+  explodes: boolean;
+  trail: "footprint" | "smoke" | "wake" | "none";
+  /** Shown when you lose. */
+  loseWord: string;
+}
+
+export const VEHICLES: Record<VehicleId, VehicleConfig> = {
+  car: {
+    name: "Blue Car",
+    blurb: "Slippery all-rounder",
+    price: 0,
+    theme: "jungle",
+    chaser: "dino",
+    stats: {
+      maxSpeed: 440,
+      accel: 720,
+      brake: 900,
+      turnRate: 3.4,
+      handbrakeTurnRate: 4.8,
+      grip: 2.6,
+      handbrakeGrip: 0.7,
+      radius: 18,
+      minSpeed: -120,
+      armor: 1,
+      alwaysTrail: false,
+    },
+  },
+  bike: {
+    name: "Motorbike",
+    blurb: "Super quick, but fragile",
+    price: 40,
+    theme: "desert",
+    chaser: "bull",
+    stats: {
+      maxSpeed: 520,
+      accel: 860,
+      brake: 950,
+      turnRate: 3.9,
+      handbrakeTurnRate: 5.4,
+      grip: 2.0,
+      handbrakeGrip: 0.5,
+      radius: 13,
+      minSpeed: -80,
+      armor: 1.25,
+      alwaysTrail: false,
+    },
+  },
+  truck: {
+    name: "Monster Truck",
+    blurb: "Big wheels, tough body",
+    price: 80,
+    theme: "snow",
+    chaser: "yeti",
+    stats: {
+      maxSpeed: 410,
+      accel: 640,
+      brake: 850,
+      turnRate: 3.0,
+      handbrakeTurnRate: 4.4,
+      grip: 3.0,
+      handbrakeGrip: 0.9,
+      radius: 23,
+      minSpeed: -120,
+      armor: 0.75,
+      alwaysTrail: false,
+    },
+  },
+  tank: {
+    name: "Tank",
+    blurb: "Slow but armored",
+    price: 130,
+    theme: "mud",
+    chaser: "drone",
+    stats: {
+      maxSpeed: 330,
+      accel: 520,
+      brake: 1000,
+      turnRate: 2.9,
+      handbrakeTurnRate: 4.3,
+      grip: 3.6,
+      handbrakeGrip: 1.1,
+      radius: 24,
+      minSpeed: -150,
+      armor: 0.5,
+      alwaysTrail: true,
+    },
+  },
+  boat: {
+    name: "Speedboat",
+    blurb: "Glides like it's on ice",
+    price: 190,
+    theme: "ocean",
+    chaser: "shark",
+    stats: {
+      maxSpeed: 480,
+      accel: 700,
+      brake: 600,
+      turnRate: 3.2,
+      handbrakeTurnRate: 4.6,
+      grip: 1.3,
+      handbrakeGrip: 0.45,
+      radius: 19,
+      minSpeed: -80,
+      armor: 0.9,
+      alwaysTrail: true,
+    },
+  },
+  jet: {
+    name: "Jet",
+    blurb: "Fastest · can't stop",
+    price: 260,
+    theme: "sky",
+    chaser: "missile",
+    stats: {
+      maxSpeed: 600,
+      accel: 820,
+      brake: 500,
+      turnRate: 3.0,
+      handbrakeTurnRate: 4.2,
+      grip: 2.2,
+      handbrakeGrip: 0.8,
+      radius: 20,
+      minSpeed: 240,
+      armor: 1,
+      alwaysTrail: true,
+    },
+  },
 };
+
+export const CHASERS: Record<ChaserId, ChaserConfig> = {
+  dino: {
+    name: "dinos",
+    smallName: "Raptor",
+    bigName: "T-rex",
+    speedMul: 1,
+    turnMul: 1,
+    radius: [20, 30],
+    damage: [16, 28],
+    lead: [0.35, 0.15],
+    explodes: false,
+    trail: "footprint",
+    loseWord: "EATEN!",
+  },
+  bull: {
+    name: "bulls",
+    smallName: "Bull",
+    bigName: "Buffalo",
+    speedMul: 1.05,
+    turnMul: 0.82,
+    radius: [20, 28],
+    damage: [18, 30],
+    lead: [0.3, 0.15],
+    explodes: false,
+    trail: "footprint",
+    loseWord: "TRAMPLED!",
+  },
+  yeti: {
+    name: "yetis",
+    smallName: "Yeti",
+    bigName: "Big Yeti",
+    speedMul: 0.95,
+    turnMul: 1.05,
+    radius: [20, 30],
+    damage: [16, 28],
+    lead: [0.35, 0.15],
+    explodes: false,
+    trail: "footprint",
+    loseWord: "CAUGHT!",
+  },
+  drone: {
+    name: "drones",
+    smallName: "Drone",
+    bigName: "Bomber",
+    speedMul: 1,
+    turnMul: 1.25,
+    radius: [16, 24],
+    damage: [14, 24],
+    lead: [0.4, 0.2],
+    explodes: true,
+    trail: "none",
+    loseWord: "DESTROYED!",
+  },
+  shark: {
+    name: "sharks",
+    smallName: "Shark",
+    bigName: "Great White",
+    speedMul: 1,
+    turnMul: 1,
+    radius: [20, 32],
+    damage: [18, 30],
+    lead: [0.3, 0.15],
+    explodes: false,
+    trail: "wake",
+    loseWord: "CHOMPED!",
+  },
+  missile: {
+    name: "missiles",
+    smallName: "Missile",
+    bigName: "Rocket",
+    speedMul: 1.12,
+    turnMul: 0.72,
+    radius: [13, 20],
+    damage: [18, 30],
+    lead: [0.2, 0.1],
+    explodes: true,
+    trail: "smoke",
+    loseWord: "SHOT DOWN!",
+  },
+};
+
+/** The starter car's stats (chaser speeds scale with how fast your vehicle is compared to this). */
+export const CAR = VEHICLES.car.stats;
 
 /** Coins (every level), the gun and bullet boxes (Hard only). */
 export const PICKUPS = {
