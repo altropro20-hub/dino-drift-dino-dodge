@@ -50,7 +50,11 @@ export const PALETTE = {
   pickupIndicator: "#ffd23f",
   joystick: "rgba(255,255,255,0.22)",
   joystickKnob: "rgba(255,255,255,0.55)",
-
+  beam: "rgba(255,255,240,0.35)",
+  beamEnd: "rgba(255,255,240,0)",
+  rotorBlur: "rgba(220, 230, 238, 0.4)",
+  ripple: "rgba(255, 255, 255, 0.22)",
+  iconShadow: "rgba(0, 0, 0, 0.22)",
 };
 
 /** Map look for each vehicle's world. */
