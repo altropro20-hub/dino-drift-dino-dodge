@@ -1,5 +1,6 @@
 import { mulberry32, TAU } from "./engine";
-import { PALETTE } from "./palette";
+import type { ThemeId } from "./config";
+import { THEMES, type ThemeColors } from "./palette";
 
 export const CHUNK = 512;
 
@@ -34,12 +35,12 @@ function blob(ctx: CanvasRenderingContext2D, rng: () => number, x: number, y: nu
   ctx.closePath();
 }
 
-function plant(ctx: CanvasRenderingContext2D, rng: () => number, x: number, y: number, r: number) {
+function plant(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, x: number, y: number, r: number) {
   const leaves = 9 + Math.floor(rng() * 7);
   const layers: [string, number][] = [
-    [PALETTE.leafDark, 1],
-    [PALETTE.leafMid, 0.8],
-    [PALETTE.leafLight, 0.55],
+    [T.leafDark, 1],
+    [T.leafMid, 0.8],
+    [T.leafLight, 0.55],
   ];
   for (const [color, scale] of layers) {
     ctx.fillStyle = color;
@@ -61,7 +62,7 @@ function plant(ctx: CanvasRenderingContext2D, rng: () => number, x: number, y: n
   }
 }
 
-function rock(ctx: CanvasRenderingContext2D, rng: () => number, x: number, y: number, r: number) {
+function rock(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, x: number, y: number, r: number) {
   const n = 6 + Math.floor(rng() * 3);
   const rot = rng() * TAU;
   const pts = Array.from({ length: n }, (_, i) => {
@@ -69,12 +70,12 @@ function rock(ctx: CanvasRenderingContext2D, rng: () => number, x: number, y: nu
     const rr = r * (0.7 + rng() * 0.35);
     return [x + Math.cos(a) * rr, y + Math.sin(a) * rr] as const;
   });
-  ctx.fillStyle = PALETTE.rock;
+  ctx.fillStyle = T.rock;
   ctx.beginPath();
   pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = PALETTE.rockLight;
+  ctx.fillStyle = T.rockLight;
   ctx.beginPath();
   pts.forEach(([px, py], i) => {
     const qx = x + (px - x) * 0.55 - r * 0.12;
@@ -86,8 +87,8 @@ function rock(ctx: CanvasRenderingContext2D, rng: () => number, x: number, y: nu
   ctx.fill();
 }
 
-function tuft(ctx: CanvasRenderingContext2D, rng: () => number, x: number, y: number) {
-  ctx.strokeStyle = PALETTE.grass;
+function tuft(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, x: number, y: number) {
+  ctx.strokeStyle = T.grass;
   ctx.lineWidth = 2.5;
   ctx.lineCap = "round";
   ctx.beginPath();
@@ -98,48 +99,79 @@ function tuft(ctx: CanvasRenderingContext2D, rng: () => number, x: number, y: nu
   ctx.stroke();
 }
 
-function buildChunk(cx: number, cy: number) {
+function cloud(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, x: number, y: number, r: number) {
+  const puffs = Array.from({ length: 4 + Math.floor(rng() * 3) }, () => ({
+    x: x + (rng() - 0.5) * r * 1.6,
+    y: y + (rng() - 0.5) * r * 0.8,
+    r: r * (0.45 + rng() * 0.35),
+  }));
+  for (const [color, dy, k] of [
+    [T.leafDark, r * 0.12, 1],
+    [T.leafMid, 0, 0.95],
+    [T.leafLight, -r * 0.08, 0.75],
+  ] as const) {
+    ctx.fillStyle = color;
+    for (const p of puffs) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y + dy, p.r * k, 0, TAU);
+      ctx.fill();
+    }
+  }
+}
+
+function buildChunk(cx: number, cy: number, theme: ThemeId) {
+  const T = THEMES[theme];
   const c = document.createElement("canvas");
   c.width = CHUNK;
   c.height = CHUNK;
   const ctx = c.getContext("2d")!;
   const rng = mulberry32(hash(cx, cy));
   const inside = (r: number) => r + 6 + rng() * (CHUNK - 2 * (r + 6));
+  ctx.fillStyle = T.ground;
+  ctx.fillRect(0, 0, CHUNK, CHUNK);
 
   const patches = Math.floor(rng() * 3);
   for (let i = 0; i < patches; i++) {
     const r = 60 + rng() * 120;
-    ctx.fillStyle = rng() < 0.5 ? PALETTE.patch : PALETTE.patchDeep;
+    ctx.fillStyle = rng() < 0.5 ? T.patch : T.patchDeep;
     blob(ctx, rng, inside(r), inside(r), r);
     ctx.fill();
   }
+  if (T.clouds) {
+    const n = rng() < 0.6 ? 1 : 2;
+    for (let i = 0; i < n; i++) {
+      const r = 40 + rng() * 50;
+      cloud(ctx, T, rng, inside(r * 1.3), inside(r), r);
+    }
+    return c;
+  }
   const tufts = 3 + Math.floor(rng() * 6);
-  for (let i = 0; i < tufts; i++) tuft(ctx, rng, inside(14), inside(14));
+  for (let i = 0; i < tufts; i++) tuft(ctx, T, rng, inside(14), inside(14));
   const rocks = Math.floor(rng() * 3);
   for (let i = 0; i < rocks; i++) {
     const r = 8 + rng() * 18;
-    rock(ctx, rng, inside(r), inside(r), r);
+    rock(ctx, T, rng, inside(r), inside(r), r);
   }
   if (rng() < 0.55) {
     const r = 45 + rng() * 60;
-    plant(ctx, rng, inside(r), inside(r), r);
+    plant(ctx, T, rng, inside(r), inside(r), r);
   }
   if (rng() < 0.4) {
     const r = 20 + rng() * 18;
-    plant(ctx, rng, inside(r), inside(r), r);
+    plant(ctx, T, rng, inside(r), inside(r), r);
   }
   return c;
 }
 
-export function getChunk(cx: number, cy: number) {
-  const key = `${cx},${cy}`;
+export function getChunk(cx: number, cy: number, theme: ThemeId = "jungle") {
+  const key = `${theme}:${cx},${cy}`;
   let c = cache.get(key);
   if (c) {
     cache.delete(key);
     cache.set(key, c);
     return c;
   }
-  c = buildChunk(cx, cy);
+  c = buildChunk(cx, cy, theme);
   cache.set(key, c);
   if (cache.size > MAX_CACHE) {
     const first = cache.keys().next().value;
