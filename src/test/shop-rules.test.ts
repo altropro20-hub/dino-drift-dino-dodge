@@ -7,11 +7,11 @@ import { DEFAULT_GARAGE, buyVehicle, normalizeGarage, selectVehicle } from "@/ga
 describe("vehicle line-up", () => {
   it.each([
     ["car", 0, "dino", "jungle"],
-    ["bike", 40, "bull", "desert"],
-    ["truck", 80, "yeti", "snow"],
-    ["tank", 130, "drone", "mud"],
-    ["boat", 190, "shark", "ocean"],
-    ["jet", 260, "missile", "sky"],
+    ["bike", 60, "bull", "desert"],
+    ["truck", 120, "yeti", "snow"],
+    ["tank", 195, "drone", "mud"],
+    ["boat", 285, "shark", "ocean"],
+    ["jet", 390, "missile", "sky"],
   ] as const)("%s costs %i, is chased by %s in the %s", (id, price, chaser, theme) => {
     expect(VEHICLES[id].price).toBe(price);
     expect(VEHICLES[id].chaser).toBe(chaser);
@@ -30,12 +30,12 @@ describe("shop", () => {
   });
 
   it("buying spends the price and switches to the new vehicle", () => {
-    const r = buyVehicle(100, DEFAULT_GARAGE, "truck");
+    const r = buyVehicle(140, DEFAULT_GARAGE, "truck");
     expect(r).toEqual({ ok: true, coins: 20, garage: { owned: ["car", "truck"], selected: "truck" } });
   });
 
   it("you can't buy without enough coins", () => {
-    expect(buyVehicle(39, DEFAULT_GARAGE, "bike")).toEqual({ ok: false, reason: "not-enough" });
+    expect(buyVehicle(59, DEFAULT_GARAGE, "bike")).toEqual({ ok: false, reason: "not-enough" });
   });
 
   it("you can't buy the same vehicle twice", () => {

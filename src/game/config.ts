@@ -155,7 +155,7 @@ export const VEHICLES: Record<VehicleId, VehicleConfig> = {
   bike: {
     name: "Motorbike",
     blurb: "Super quick, but fragile",
-    price: 40,
+    price: 60,
     theme: "desert",
     chaser: "bull",
     stats: {
@@ -175,7 +175,7 @@ export const VEHICLES: Record<VehicleId, VehicleConfig> = {
   truck: {
     name: "Monster Truck",
     blurb: "Big wheels, tough body",
-    price: 80,
+    price: 120,
     theme: "snow",
     chaser: "yeti",
     stats: {
@@ -195,7 +195,7 @@ export const VEHICLES: Record<VehicleId, VehicleConfig> = {
   tank: {
     name: "Tank",
     blurb: "Slow but armored",
-    price: 130,
+    price: 195,
     theme: "mud",
     chaser: "drone",
     stats: {
@@ -215,7 +215,7 @@ export const VEHICLES: Record<VehicleId, VehicleConfig> = {
   boat: {
     name: "Speedboat",
     blurb: "Glides like it's on ice",
-    price: 190,
+    price: 285,
     theme: "ocean",
     chaser: "shark",
     stats: {
@@ -235,7 +235,7 @@ export const VEHICLES: Record<VehicleId, VehicleConfig> = {
   jet: {
     name: "Jet",
     blurb: "Fastest · can't stop",
-    price: 260,
+    price: 390,
     theme: "sky",
     chaser: "missile",
     stats: {
