@@ -75,6 +75,15 @@ export type ThemeId = "jungle" | "desert" | "snow" | "mud" | "ocean" | "sky";
 
 export const VEHICLE_ORDER: VehicleId[] = ["car", "bike", "truck", "tank", "boat", "jet"];
 
+export const THEMES_LABEL: Record<ThemeId, string> = {
+  jungle: "Jungle",
+  desert: "Desert",
+  snow: "Snow",
+  mud: "Battlefield",
+  ocean: "Ocean",
+  sky: "Sky",
+};
+
 export interface VehicleStats {
   maxSpeed: number;
   accel: number;
@@ -96,7 +105,7 @@ export interface VehicleStats {
 export interface VehicleConfig {
   name: string;
   blurb: string;
-  /** Coins needed to buy it in the Garage. 0 = owned from the start. */
+  /** Coins needed to buy it in the Shop. 0 = owned from the start. */
   price: number;
   theme: ThemeId;
   chaser: ChaserId;

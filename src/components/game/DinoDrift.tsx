@@ -1,16 +1,33 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Coins, Crosshair, Heart, Minus, Pause, Play, Plus, RotateCcw, Swords, Volume2, VolumeX } from "lucide-react";
+import {
+  Coins,
+  Crosshair,
+  Heart,
+  Minus,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  ShoppingCart,
+  Swords,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 
 import {
+  CHASERS,
   DIFFICULTIES,
   DIFFICULTY_ORDER,
   MAX_HEALTH,
   MAX_LEVEL,
   PICKUPS,
+  VEHICLES,
   type Difficulty,
+  type VehicleId,
 } from "@/game/config";
 import { NO_INPUT, createGame, setView, step, type GameState, type InputState } from "@/game/engine";
 import { renderGame, type Joystick } from "@/game/render";
+import { DEFAULT_GARAGE, buyVehicle, normalizeGarage, selectVehicle, type Garage } from "@/game/shop";
 import {
   playClash,
   playCoin,
@@ -25,7 +42,10 @@ import {
   unlockAudio,
 } from "@/game/sound";
 
-type Screen = "menu" | "playing" | "paused" | "won" | "lost";
+import { Shop } from "./Shop";
+import { SpriteIcon } from "./SpriteIcon";
+
+type Screen = "menu" | "shop" | "playing" | "paused" | "won" | "lost";
 
 interface Hud {
   health: number;
@@ -41,10 +61,19 @@ type Progress = Record<Difficulty, number>;
 const PROGRESS_KEY = "dino-drift-progress-v1";
 const MUTE_KEY = "dino-drift-muted";
 const COINS_KEY = "dino-drift-coins-v1";
+const GARAGE_KEY = "dino-drift-garage-v1";
 const DEFAULT_PROGRESS: Progress = { easy: 1, normal: 1, hard: 1 };
 
-function createDemo(view: { w: number; h: number }) {
-  return createGame("normal", 4, { view, demo: true, initialDinos: 3 });
+function createDemo(view: { w: number; h: number }, vehicle: VehicleId) {
+  return createGame("normal", 4, { view, demo: true, initialDinos: 3, vehicle });
+}
+
+function save(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* ignore */
+  }
 }
 
 export function DinoDrift() {
@@ -78,6 +107,8 @@ export function DinoDrift() {
   const [drifting, setDrifting] = useState(false);
   const [firing, setFiring] = useState(false);
   const [totalCoins, setTotalCoins] = useState(0);
+  const [garage, setGarageState] = useState<Garage>(DEFAULT_GARAGE);
+  const garageRef = useRef<Garage>(DEFAULT_GARAGE);
 
   const setScreen = useCallback((s: Screen) => {
     screenRef.current = s;
@@ -100,6 +131,13 @@ export function DinoDrift() {
       }
       const c = Number(localStorage.getItem(COINS_KEY) ?? 0);
       if (Number.isFinite(c) && c > 0) setTotalCoins(Math.floor(c));
+      const g = localStorage.getItem(GARAGE_KEY);
+      if (g) {
+        const parsed = normalizeGarage(JSON.parse(g));
+        garageRef.current = parsed;
+        setGarageState(parsed);
+        if (screenRef.current === "menu") stateRef.current = createDemo(viewSize(), parsed.selected);
+      }
       const m = localStorage.getItem(MUTE_KEY) === "1";
       setMutedState(m);
       setMuted(m);
@@ -135,7 +173,7 @@ export function DinoDrift() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    if (!stateRef.current) stateRef.current = createDemo(viewSize());
+    if (!stateRef.current) stateRef.current = createDemo(viewSize(), garageRef.current.selected);
 
     let raf = 0;
     let last = performance.now();
@@ -249,7 +287,7 @@ export function DinoDrift() {
       const sz = sizeRef.current;
       setView(st, sz.w / sz.zoom, sz.h / sz.zoom);
       const scr = screenRef.current;
-      if (scr === "menu") {
+      if (scr === "menu" || scr === "shop") {
         const wave = Math.sin(st.time * 0.45);
         step(st, dt, { ...NO_INPUT, steer: wave * 0.75, handbrake: wave > 0.88 });
         st.player.health = MAX_HEALTH;
@@ -276,7 +314,7 @@ export function DinoDrift() {
     (diff: Difficulty, lvl: number) => {
       unlockAudio();
       if (endTimerRef.current) window.clearTimeout(endTimerRef.current);
-      stateRef.current = createGame(diff, lvl, { view: viewSize() });
+      stateRef.current = createGame(diff, lvl, { view: viewSize(), vehicle: garageRef.current.selected });
       joyRef.current = null;
       driftRef.current = false;
       setDrifting(false);
@@ -291,7 +329,7 @@ export function DinoDrift() {
 
   const toMenu = useCallback(() => {
     if (endTimerRef.current) window.clearTimeout(endTimerRef.current);
-    stateRef.current = createDemo(viewSize());
+    stateRef.current = createDemo(viewSize(), garageRef.current.selected);
     joyRef.current = null;
     setLevel((l) => l);
     setScreen("menu");
@@ -385,6 +423,29 @@ export function DinoDrift() {
     }
   };
 
+  const setGarage = (g: Garage) => {
+    const changed = g.selected !== garageRef.current.selected;
+    garageRef.current = g;
+    setGarageState(g);
+    save(GARAGE_KEY, JSON.stringify(g));
+    if (changed) stateRef.current = createDemo(viewSize(), g.selected);
+  };
+
+  const buy = (id: VehicleId) => {
+    const r = buyVehicle(totalCoins, garageRef.current, id);
+    if (!r.ok) return;
+    unlockAudio();
+    playPickup();
+    setTotalCoins(r.coins);
+    save(COINS_KEY, String(r.coins));
+    setGarage(r.garage);
+  };
+
+  const chooseVehicle = (id: VehicleId) => {
+    unlockAudio();
+    setGarage(selectVehicle(garageRef.current, id));
+  };
+
   const chooseDifficulty = (d: Difficulty) => {
     setDifficulty(d);
     setLevel(progress[d]);
@@ -393,7 +454,9 @@ export function DinoDrift() {
   const unlocked = progress[difficulty];
   const healthSegs = 20;
   const filledSegs = Math.ceil((hud.health / MAX_HEALTH) * healthSegs);
-  const inGame = screen !== "menu";
+  const inGame = screen !== "menu" && screen !== "shop";
+  const ride = VEHICLES[garage.selected];
+  const chaser = CHASERS[ride.chaser];
 
   return (
     <div
@@ -512,7 +575,7 @@ export function DinoDrift() {
             <p className="hint-fade pointer-events-none absolute inset-x-0 bottom-28 text-center game-label text-lg">
               {isTouch ? "Drag anywhere to steer" : "← → steer · Space drift · ↓ brake"}
               <br />
-              <span className="text-base opacity-90">Make the dinos crash into each other!</span>
+              <span className="text-base opacity-90">Make the {chaser.name} crash into each other!</span>
               {difficulty === "hard" && !hud.hasGun && (
                 <>
                   <br />
@@ -539,6 +602,18 @@ export function DinoDrift() {
               <span className="block text-8xl text-primary">DRIFT</span>
             </h1>
             <p className="game-label -mt-2 text-center text-lg">Slide, dodge & make them clash.</p>
+
+            <div className="panel flex w-full items-center gap-3 p-3">
+              <SpriteIcon vehicle={garage.selected} size={56} label={ride.name} className="shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="panel-heading">Your ride</p>
+                <p className="font-display text-xl italic leading-tight">{ride.name}</p>
+                <p className="text-xs opacity-85">Chased by {chaser.name}</p>
+              </div>
+              <button type="button" className="btn-game btn-game-secondary shrink-0 px-4 py-2 text-xl" onClick={() => setScreen("shop")}>
+                <ShoppingCart className="h-5 w-5" strokeWidth={2.5} /> SHOP
+              </button>
+            </div>
 
             <div className="panel w-full space-y-5 p-5">
               <div>
@@ -597,12 +672,17 @@ export function DinoDrift() {
             <ul className="game-label space-y-1 text-center text-sm opacity-95">
               <li>Drag anywhere (or ← →) to steer</li>
               <li>Hold DRIFT (or Space) to slide around corners</li>
-              <li>Dinos sneak in from the corners — trick them into each other!</li>
+              <li>Hunters sneak in from the corners — trick them into each other!</li>
+              <li>Spend coins in the SHOP on new rides</li>
               <li>Grab coins on every level</li>
               <li>Hard: find the gun, hold FIRE (or F) and collect bullet boxes</li>
             </ul>
           </div>
         </div>
+      )}
+
+      {screen === "shop" && (
+        <Shop coins={totalCoins} garage={garage} onBuy={buy} onSelect={chooseVehicle} onBack={() => setScreen("menu")} />
       )}
 
       {screen === "paused" && (
@@ -627,7 +707,9 @@ export function DinoDrift() {
           <div className="panel flex w-full max-w-xs flex-col items-center gap-3 p-6 text-center">
             <p className="panel-heading">{DIFFICULTIES[difficulty].label} · Level {level}</p>
             <h2 className="game-title text-5xl text-primary">CLEARED!</h2>
-            <p className="game-label text-lg">{hud.target} dinos clashed</p>
+            <p className="game-label text-lg">
+              {hud.target} {chaser.name} clashed
+            </p>
             <p className="game-label flex items-center gap-1.5 text-lg">
               <Coins className="h-5 w-5 text-primary" strokeWidth={2.5} /> +{hud.coins} coins
             </p>
@@ -650,7 +732,7 @@ export function DinoDrift() {
         <div data-ui className="overlay">
           <div className="panel flex w-full max-w-xs flex-col items-center gap-3 p-6 text-center">
             <p className="panel-heading">{DIFFICULTIES[difficulty].label} · Level {level}</p>
-            <h2 className="game-title text-5xl text-destructive-soft">EATEN!</h2>
+            <h2 className="game-title text-5xl text-destructive-soft">{chaser.loseWord}</h2>
             <p className="game-label text-lg">
               {hud.crashes}/{hud.target} clashes
             </p>
