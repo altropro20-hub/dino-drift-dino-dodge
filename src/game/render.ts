@@ -1,5 +1,7 @@
 import type { Dino, GameState, Pickup } from "./engine";
-import { PALETTE } from "./palette";
+import { VEHICLES } from "./config";
+import { CHASER_COLORS, PALETTE, THEMES, type ThemeColors } from "./palette";
+import { drawChaser, drawVehicle } from "./sprites";
 import { CHUNK, getChunk } from "./world";
 
 export interface Joystick {
@@ -39,8 +41,9 @@ function drawFootprint(ctx: CanvasRenderingContext2D, scale: number) {
   }
 }
 
-function drawCrater(ctx: CanvasRenderingContext2D, scale: number) {
-  ctx.fillStyle = PALETTE.crater;
+function drawCrater(ctx: CanvasRenderingContext2D, scale: number, T: ThemeColors) {
+  if (!T.crater) return; // nothing to scorch on water or in the sky
+  ctx.fillStyle = T.crater;
   ctx.beginPath();
   for (let i = 0; i <= 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -74,84 +77,14 @@ function drawCrater(ctx: CanvasRenderingContext2D, scale: number) {
   bone(7 * scale, 6 * scale, -0.9, 7 * scale);
 }
 
-function drawDino(ctx: CanvasRenderingContext2D, d: Dino, time: number) {
-  const s = d.kind === "trex" ? 1.5 : 1;
-  const run = d.anim;
-  const stride = Math.sin(run) * 7;
-  const sway = Math.sin(run * 0.5) * 7;
-  const headBob = Math.sin(run * 0.5 + 1) * 1.5;
-
+function drawChaserAt(ctx: CanvasRenderingContext2D, state: GameState, d: Dino, T: ThemeColors) {
+  const c = state.chaser;
+  const s = d.kind === "trex" ? c.radius[1] / c.radius[0] : 1;
   ctx.save();
   ctx.translate(d.x, d.y);
   ctx.rotate(d.angle);
   ctx.scale(s, s);
-
-  // shadow
-  ctx.fillStyle = PALETTE.shadow;
-  ctx.beginPath();
-  ctx.ellipse(-4, 5, 30, 12, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // legs / feet
-  ctx.fillStyle = PALETTE.dinoDark;
-  ctx.beginPath();
-  ctx.ellipse(-2 + stride, 11, 7, 3.6, 0, 0, Math.PI * 2);
-  ctx.ellipse(-2 - stride, -11, 7, 3.6, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = PALETTE.dino;
-  // tail
-  ctx.beginPath();
-  ctx.moveTo(-6, -7);
-  ctx.quadraticCurveTo(-26, -5 + sway * 0.5, -50, sway);
-  ctx.quadraticCurveTo(-26, 5 + sway * 0.5, -6, 7);
-  ctx.closePath();
-  ctx.fill();
-  // thighs
-  ctx.beginPath();
-  ctx.ellipse(-3, 8, 8, 4.5, 0.3, 0, Math.PI * 2);
-  ctx.ellipse(-3, -8, 8, 4.5, -0.3, 0, Math.PI * 2);
-  ctx.fill();
-  // body
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 17, 9.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // arms
-  const armLen = d.kind === "trex" ? 3 : 5;
-  ctx.beginPath();
-  ctx.ellipse(10, 8, armLen, 2, 0.6, 0, Math.PI * 2);
-  ctx.ellipse(10, -8, armLen, 2, -0.6, 0, Math.PI * 2);
-  ctx.fill();
-  // neck + head
-  ctx.beginPath();
-  ctx.ellipse(16, headBob * 0.5, 8, 5.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  const headR: [number, number] = d.kind === "trex" ? [12, 8] : [10, 5.8];
-  ctx.beginPath();
-  ctx.ellipse(26, headBob, headR[0], headR[1], 0, 0, Math.PI * 2);
-  ctx.fill();
-  // back ridge
-  ctx.fillStyle = PALETTE.dinoBack;
-  ctx.beginPath();
-  ctx.ellipse(-2, 0, 13, 4, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = PALETTE.dinoDark;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  for (let i = -10; i <= 8; i += 5) {
-    ctx.moveTo(i, -3);
-    ctx.lineTo(i + 2, 3);
-  }
-  ctx.stroke();
-  // eyes
-  ctx.fillStyle = PALETTE.dinoEye;
-  const ex = d.kind === "trex" ? 27 : 26;
-  const ey = d.kind === "trex" ? 5 : 3.6;
-  ctx.beginPath();
-  ctx.arc(ex, headBob - ey, 1.6, 0, Math.PI * 2);
-  ctx.arc(ex, headBob + ey, 1.6, 0, Math.PI * 2);
-  ctx.fill();
-
+  drawChaser(ctx, state.chaserId, { kind: d.kind, anim: d.anim, time: state.time, id: d.id, shadow: T.shadow });
   ctx.restore();
 
   if (d.stun > 0) {
@@ -159,7 +92,7 @@ function drawDino(ctx: CanvasRenderingContext2D, d: Dino, time: number) {
     ctx.translate(d.x, d.y);
     ctx.fillStyle = PALETTE.text;
     for (let i = 0; i < 3; i++) {
-      const a = time * 6 + (i * Math.PI * 2) / 3;
+      const a = state.time * 6 + (i * Math.PI * 2) / 3;
       ctx.beginPath();
       ctx.arc(Math.cos(a) * 16 * s, Math.sin(a) * 16 * s - 4, 3, 0, Math.PI * 2);
       ctx.fill();
@@ -180,89 +113,21 @@ function roundRect(
   ctx.roundRect(x, y, w, h, r);
 }
 
-function drawCar(ctx: CanvasRenderingContext2D, state: GameState) {
+function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState, T: ThemeColors) {
   const p = state.player;
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(p.angle);
-
-  // headlight cone
-  const grad = ctx.createLinearGradient(24, 0, 130, 0);
-  grad.addColorStop(0, "rgba(255,255,240,0.35)");
-  grad.addColorStop(1, "rgba(255,255,240,0)");
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.moveTo(22, -8);
-  ctx.lineTo(130, -42);
-  ctx.lineTo(130, 42);
-  ctx.lineTo(22, 8);
-  ctx.closePath();
-  ctx.fill();
-
   if (p.invuln > 0 && Math.floor(state.time * 18) % 2 === 0) ctx.globalAlpha = 0.45;
-
-  // shadow
-  ctx.fillStyle = PALETTE.shadow;
-  roundRect(ctx, -22, -10, 48, 26, 8);
-  ctx.fill();
-
-  // wheels
-  ctx.fillStyle = PALETTE.wheel;
-  for (const [wx, wy] of [
-    [12, -13],
-    [12, 13],
-    [-13, -13],
-    [-13, 13],
-  ] as const) {
-    roundRect(ctx, wx - 5, wy - 3, 10, 6, 2);
-    ctx.fill();
-  }
-
-  // body
-  ctx.fillStyle = PALETTE.carBodyDark;
-  roundRect(ctx, -24, -12.5, 48, 25, 8);
-  ctx.fill();
-  ctx.fillStyle = PALETTE.carBody;
-  roundRect(ctx, -23, -11.5, 46, 21.5, 7);
-  ctx.fill();
-  ctx.fillStyle = PALETTE.carHighlight;
-  roundRect(ctx, 8, -8, 12, 3, 1.5);
-  ctx.fill();
-
-  // glass + roof
-  ctx.fillStyle = PALETTE.carGlass;
-  roundRect(ctx, -13, -9.5, 24, 19, 4);
-  ctx.fill();
-  ctx.fillStyle = PALETTE.carRoof;
-  roundRect(ctx, -10, -8.5, 15, 17, 3);
-  ctx.fill();
-
-  // lights
-  ctx.fillStyle = PALETTE.headlight;
-  roundRect(ctx, 20, -10, 3.5, 5, 1.5);
-  ctx.fill();
-  roundRect(ctx, 20, 5, 3.5, 5, 1.5);
-  ctx.fill();
-  ctx.fillStyle = PALETTE.taillight;
-  ctx.globalAlpha *= p.braking ? 1 : 0.55;
-  roundRect(ctx, -24, -10, 3, 5, 1.2);
-  ctx.fill();
-  roundRect(ctx, -24, 5, 3, 5, 1.2);
-  ctx.fill();
-
-  if (state.gun.has) {
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = PALETTE.gunMetal;
-    ctx.beginPath();
-    ctx.arc(-3, 0, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    roundRect(ctx, -2, -2, 24, 4, 1.5);
-    ctx.fill();
-    ctx.fillStyle = PALETTE.gunMetalLight;
-    roundRect(ctx, 2, -1, 16, 1.5, 0.75);
-    ctx.fill();
-  }
-
+  drawVehicle(ctx, state.vehicle, {
+    angle: p.angle,
+    braking: p.braking,
+    hasGun: state.gun.has,
+    time: state.time,
+    speed: Math.hypot(p.vx, p.vy),
+    shadow: T.shadow,
+    beam: true,
+  });
   ctx.restore();
 }
 
@@ -391,7 +256,7 @@ function drawBullets(ctx: CanvasRenderingContext2D, state: GameState) {
   }
 }
 
-function drawParticles(ctx: CanvasRenderingContext2D, state: GameState) {
+function drawParticles(ctx: CanvasRenderingContext2D, state: GameState, T: ThemeColors) {
   for (const pt of state.particles) {
     const t = Math.max(0, pt.life / pt.maxLife);
     ctx.globalAlpha = Math.min(1, t * 1.4);
@@ -400,10 +265,10 @@ function drawParticles(ctx: CanvasRenderingContext2D, state: GameState) {
     } else if (pt.kind === "smoke") {
       ctx.fillStyle = PALETTE.smoke;
     } else if (pt.kind === "dust") {
-      ctx.fillStyle = PALETTE.dust;
+      ctx.fillStyle = T.dust;
       ctx.globalAlpha = t * 0.45;
     } else {
-      ctx.fillStyle = PALETTE.dino;
+      ctx.fillStyle = CHASER_COLORS[state.chaserId].main;
     }
     const size = pt.kind === "smoke" ? pt.size * (1.6 - t * 0.6) : pt.size * (0.5 + t * 0.5);
     ctx.beginPath();
@@ -475,8 +340,10 @@ function drawIndicators(ctx: CanvasRenderingContext2D, state: GameState, o: Rend
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, o: RenderOptions) {
   const { cssW, cssH, dpr, zoom } = o;
+  const theme = VEHICLES[state.vehicle].theme;
+  const T = THEMES[theme];
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = PALETTE.ground;
+  ctx.fillStyle = T.ground;
   ctx.fillRect(0, 0, cssW, cssH);
 
   const shakeX = (Math.random() - 0.5) * state.shake;
@@ -496,7 +363,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, o: R
   const y1 = Math.floor((state.cam.y + halfH) / CHUNK);
   for (let cx = x0; cx <= x1; cx++) {
     for (let cy = y0; cy <= y1; cy++) {
-      ctx.drawImage(getChunk(cx, cy), cx * CHUNK, cy * CHUNK);
+      ctx.drawImage(getChunk(cx, cy, theme), cx * CHUNK, cy * CHUNK);
     }
   }
 
@@ -508,18 +375,18 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, o: R
     ctx.rotate(d.angle);
     if (d.kind === "footprint") {
       ctx.globalAlpha = a * 0.55;
-      ctx.fillStyle = PALETTE.footprint;
+      ctx.fillStyle = T.footprint;
       drawFootprint(ctx, d.scale);
     } else {
       ctx.globalAlpha = a * 0.9;
-      drawCrater(ctx, d.scale);
+      drawCrater(ctx, d.scale, T);
     }
     ctx.restore();
   }
   ctx.globalAlpha = 1;
 
   // skid marks
-  ctx.strokeStyle = PALETTE.skid;
+  ctx.strokeStyle = T.skid;
   ctx.lineWidth = 4.5;
   ctx.lineCap = "round";
   for (const s of state.skids) {
@@ -532,10 +399,10 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, o: R
   ctx.globalAlpha = 1;
 
   drawPickups(ctx, state);
-  for (const d of state.dinos) drawDino(ctx, d, state.time);
+  for (const d of state.dinos) drawChaserAt(ctx, state, d, T);
   drawBullets(ctx, state);
-  drawCar(ctx, state);
-  drawParticles(ctx, state);
+  drawPlayer(ctx, state, T);
+  drawParticles(ctx, state, T);
   drawTexts(ctx, state);
   ctx.restore();
 
