@@ -209,7 +209,6 @@ describe("bullet boxes", () => {
 });
 
 import { describe as d2, it as i2, expect as e2 } from "vitest";
-import { createGame as cg2, update as up2 } from "@/game/engine";
 d2("coin magnet", () => {
   i2("lasts 4 seconds", async () => {
     const { PICKUPS } = await import("@/game/config");
