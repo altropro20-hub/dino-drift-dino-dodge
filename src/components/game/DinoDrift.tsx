@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Coins,
+  Magnet,
   Crosshair,
   Heart,
   Minus,
@@ -55,6 +56,7 @@ interface Hud {
   coins: number;
   hasGun: boolean;
   ammo: number;
+  magnet: number;
 }
 
 type Progress = Record<Difficulty, number>;
@@ -95,6 +97,7 @@ export function DinoDrift() {
     coins: 0,
     hasGun: false,
     ammo: 0,
+    magnet: 0,
   });
 
   const [screen, setScreenState] = useState<Screen>("menu");
@@ -221,7 +224,7 @@ export function DinoDrift() {
             }
             return next;
           });
-        } else if (ev.type === "gun" || ev.type === "ammo") {
+        } else if (ev.type === "gun" || ev.type === "ammo" || ev.type === "magnet") {
           playPickup();
           navigator.vibrate?.(30);
         } else if (ev.type === "shoot") {
@@ -263,7 +266,8 @@ export function DinoDrift() {
         h.level !== st.level ||
         h.coins !== st.coins ||
         h.hasGun !== st.gun.has ||
-        h.ammo !== st.gun.ammo
+        h.ammo !== st.gun.ammo ||
+        h.magnet !== Math.ceil(st.magnet)
       ) {
         hudRef.current = {
           health,
@@ -273,6 +277,7 @@ export function DinoDrift() {
           coins: st.coins,
           hasGun: st.gun.has,
           ammo: st.gun.ammo,
+          magnet: Math.ceil(st.magnet),
         };
         setHud(hudRef.current);
       }
@@ -487,6 +492,12 @@ export function DinoDrift() {
                   <Coins className="h-5 w-5 text-primary drop-shadow-ink" strokeWidth={2.5} />
                   <span className="game-label text-xl">{hud.coins}</span>
                 </span>
+                {hud.magnet > 0 && (
+                  <span className="hud-pill flex items-center gap-1.5 px-3 py-1" aria-label={`Magnet ${hud.magnet} seconds`}>
+                    <Magnet className="h-5 w-5 text-destructive-soft drop-shadow-ink" strokeWidth={2.5} />
+                    <span className="game-label text-xl">{hud.magnet}s</span>
+                  </span>
+                )}
                 {hud.hasGun && (
                   <span
                     key={`ammo-${hud.ammo === 0}`}

@@ -353,6 +353,10 @@ export const PICKUPS = {
   ammoPerBox: 8,
   maxAmmo: 30,
   maxAmmoBoxes: 2,
+  /** Coin magnet: seconds it lasts, pull range, and how often one appears. */
+  magnetDuration: 4,
+  magnetRange: 520,
+  magnetEvery: 14,
   ammoEvery: 4.5,
   fireCooldown: 0.24,
   bulletSpeed: 950,

@@ -47,6 +47,8 @@ export const PALETTE = {
   bullet: "#ffe066",
   bulletCasing: "#e0a526",
   bulletTrail: "rgba(255, 240, 160, 0.5)",
+  magnetRed: "#e23b3b",
+  magnetTip: "#d8dde2",
   pickupIndicator: "#ffd23f",
   joystick: "rgba(255,255,255,0.22)",
   joystickKnob: "rgba(255,255,255,0.55)",
