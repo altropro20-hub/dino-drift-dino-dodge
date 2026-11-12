@@ -71,7 +71,7 @@ export interface Dino {
   hp: number;
 }
 
-export type PickupKind = "coin" | "gun" | "ammo";
+export type PickupKind = "coin" | "gun" | "ammo" | "magnet";
 
 export interface Pickup {
   id: number;
@@ -140,6 +140,7 @@ export type GameEvent =
   | { type: "hit"; x: number; y: number; damage: number }
   | { type: "coin" }
   | { type: "gun" }
+  | { type: "magnet" }
   | { type: "ammo"; amount: number }
   | { type: "shoot" }
   | { type: "empty" }
@@ -182,6 +183,9 @@ export interface GameState {
   coinTimer: number;
   gunTimer: number;
   ammoTimer: number;
+  /** Seconds of coin magnet left. */
+  magnet: number;
+  magnetTimer: number;
   invincible: boolean;
   rng: () => number;
 }
@@ -266,6 +270,8 @@ export function createGame(
     coinTimer: PICKUPS.coinEvery,
     gunTimer: PICKUPS.gunDelay,
     ammoTimer: PICKUPS.ammoEvery,
+    magnet: 0,
+    magnetTimer: PICKUPS.magnetEvery,
     invincible: !!opts.demo,
     rng: mulberry32(opts.seed ?? Math.floor(Math.random() * 1e9)),
   };
@@ -669,8 +675,18 @@ function updatePickups(state: GameState, dt: number) {
   const coinLimit = Math.max(state.view.w, state.view.h) * 0.9;
   const reach = state.stats.radius + PICKUPS.pickRadius;
   const keep: Pickup[] = [];
+  state.magnet = Math.max(0, state.magnet - dt);
   for (const pk of state.pickups) {
     pk.age += dt;
+    if (state.magnet > 0 && pk.kind === "coin") {
+      const dx = p.x - pk.x, dy = p.y - pk.y;
+      const d = Math.hypot(dx, dy);
+      if (d < PICKUPS.magnetRange && d > 0) {
+        const step = Math.min(d, (900 + Math.hypot(p.vx, p.vy)) * dt);
+        pk.x += (dx / d) * step;
+        pk.y += (dy / d) * step;
+      }
+    }
     const dist = Math.hypot(pk.x - p.x, pk.y - p.y);
     if (dist > (pk.kind === "coin" ? coinLimit : farLimit)) {
       if (pk.kind === "gun") state.gunTimer = 0.5;
@@ -684,6 +700,10 @@ function updatePickups(state: GameState, dt: number) {
       state.coins += 1;
       state.texts.push({ text: "+1", x: pk.x, y: pk.y - 16, life: 0.7, maxLife: 0.7, big: false });
       state.events.push({ type: "coin" });
+    } else if (pk.kind === "magnet") {
+      state.magnet = PICKUPS.magnetDuration;
+      state.texts.push({ text: "MAGNET!", x: pk.x, y: pk.y - 20, life: 1.1, maxLife: 1.1, big: false });
+      state.events.push({ type: "magnet" });
     } else if (pk.kind === "gun") {
       g.has = true;
       g.ammo = Math.min(PICKUPS.maxAmmo, g.ammo + PICKUPS.gunAmmo);
@@ -709,6 +729,15 @@ function updatePickups(state: GameState, dt: number) {
   if (state.coinTimer <= 0 && count("coin") < PICKUPS.maxCoins) {
     spawnPickup(state, "coin");
     state.coinTimer = PICKUPS.coinEvery;
+  }
+
+  // Coin magnet: every level, one at a time.
+  if (state.magnet <= 0 && count("magnet") === 0) {
+    state.magnetTimer -= dt;
+    if (state.magnetTimer <= 0) {
+      spawnPickup(state, "magnet");
+      state.magnetTimer = PICKUPS.magnetEvery;
+    }
   }
 
   // Gun: Hard only, one per level.

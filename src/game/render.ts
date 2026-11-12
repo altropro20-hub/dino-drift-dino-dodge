@@ -222,13 +222,54 @@ function drawAmmoPickup(ctx: CanvasRenderingContext2D, pk: Pickup, time: number)
   }
 }
 
+function drawMagnetPickup(ctx: CanvasRenderingContext2D, t: number) {
+  ctx.fillStyle = PALETTE.pickupGlow;
+  ctx.beginPath();
+  ctx.arc(0, 0, 24 + Math.sin(t * 6) * 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineCap = "butt";
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = PALETTE.magnetRed;
+  ctx.beginPath();
+  ctx.arc(0, -2, 10, Math.PI, 0, false);
+  ctx.moveTo(-10, -2);
+  ctx.lineTo(-10, 8);
+  ctx.moveTo(10, -2);
+  ctx.lineTo(10, 8);
+  ctx.stroke();
+  ctx.strokeStyle = PALETTE.magnetTip;
+  ctx.beginPath();
+  ctx.moveTo(-10, 8);
+  ctx.lineTo(-10, 14);
+  ctx.moveTo(10, 8);
+  ctx.lineTo(10, 14);
+  ctx.stroke();
+}
+
+function drawMagnetAura(ctx: CanvasRenderingContext2D, state: GameState) {
+  if (state.magnet <= 0) return;
+  const p = state.player;
+  ctx.save();
+  ctx.strokeStyle = PALETTE.pickupIndicator;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 8]);
+  ctx.lineDashOffset = -state.time * 60;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, state.stats.radius + 22 + Math.sin(state.time * 10) * 3, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawPickups(ctx: CanvasRenderingContext2D, state: GameState) {
+  drawMagnetAura(ctx, state);
   for (const pk of state.pickups) {
     const pop = Math.min(1, pk.age / 0.3);
     ctx.save();
     ctx.translate(pk.x, pk.y);
     ctx.scale(pop, pop);
     if (pk.kind === "coin") drawCoin(ctx, pk, state.time);
+    else if (pk.kind === "magnet") drawMagnetPickup(ctx, state.time);
     else if (pk.kind === "gun") drawGunPickup(ctx, pk, state.time);
     else drawAmmoPickup(ctx, pk, state.time);
     ctx.restore();
