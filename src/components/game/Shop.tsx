@@ -22,7 +22,10 @@ export function Shop({ coins, garage, onBuy, onSelect, onBack }: ShopProps) {
             <ChevronLeft className="h-6 w-6" />
           </button>
           <h2 className="game-title text-5xl">SHOP</h2>
-          <span className="hud-pill flex items-center gap-1.5 px-3 py-1" aria-label={`${coins} coins`}>
+          <span
+            className="hud-pill flex items-center gap-1.5 px-3 py-1"
+            aria-label={`${coins} coins`}
+          >
             <Coins className="h-5 w-5 text-primary drop-shadow-ink" strokeWidth={2.5} />
             <span className="game-label text-xl">{coins}</span>
           </span>
@@ -54,7 +57,11 @@ export function Shop({ coins, garage, onBuy, onSelect, onBack }: ShopProps) {
                     <Check className="h-4 w-4" strokeWidth={3} /> IN USE
                   </span>
                 ) : owned ? (
-                  <button type="button" className="shop-btn shop-btn-use" onClick={() => onSelect(id)}>
+                  <button
+                    type="button"
+                    className="shop-btn shop-btn-use"
+                    onClick={() => onSelect(id)}
+                  >
                     USE
                   </button>
                 ) : (
@@ -63,9 +70,17 @@ export function Shop({ coins, garage, onBuy, onSelect, onBack }: ShopProps) {
                     className="shop-btn shop-btn-buy"
                     disabled={short > 0}
                     onClick={() => onBuy(id)}
-                    aria-label={short > 0 ? `${v.name}: need ${short} more coins` : `Buy ${v.name} for ${v.price} coins`}
+                    aria-label={
+                      short > 0
+                        ? `${v.name}: need ${short} more coins`
+                        : `Buy ${v.name} for ${v.price} coins`
+                    }
                   >
-                    {short > 0 ? <Lock className="h-4 w-4" /> : <Coins className="h-4 w-4" strokeWidth={2.5} />}
+                    {short > 0 ? (
+                      <Lock className="h-4 w-4" />
+                    ) : (
+                      <Coins className="h-4 w-4" strokeWidth={2.5} />
+                    )}
                     {v.price}
                   </button>
                 )}
@@ -73,7 +88,9 @@ export function Shop({ coins, garage, onBuy, onSelect, onBack }: ShopProps) {
             );
           })}
         </ul>
-        <p className="game-label text-center text-sm opacity-90">Collect coins in any level to buy more rides.</p>
+        <p className="game-label text-center text-sm opacity-90">
+          Collect coins in any level to buy more rides.
+        </p>
       </div>
     </div>
   );

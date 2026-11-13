@@ -1,6 +1,13 @@
 import { Coins, Minus, Play, Plus, ShoppingCart, Volume2, VolumeX } from "lucide-react";
 
-import { CHASERS, DIFFICULTIES, DIFFICULTY_ORDER, VEHICLES, type Difficulty, type VehicleId } from "@/game/config";
+import {
+  CHASERS,
+  DIFFICULTIES,
+  DIFFICULTY_ORDER,
+  VEHICLES,
+  type Difficulty,
+  type VehicleId,
+} from "@/game/config";
 
 import { SpriteIcon } from "./SpriteIcon";
 
@@ -52,7 +59,10 @@ export function HomeMenu(props: HomeMenuProps) {
     <div data-ui className="home-menu">
       <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col px-4 pb-6 md:px-6">
         <div className="safe-top flex items-center justify-between">
-          <span className="flex items-center gap-2 px-1 text-2xl md:text-3xl" aria-label={`${coins} coins saved`}>
+          <span
+            className="flex items-center gap-2 px-1 text-2xl md:text-3xl"
+            aria-label={`${coins} coins saved`}
+          >
             <Coins className="h-7 w-7 text-primary md:h-8 md:w-8" strokeWidth={1.75} />
             {coins}
           </span>
@@ -62,7 +72,11 @@ export function HomeMenu(props: HomeMenuProps) {
             className="inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-accent"
             aria-label={muted ? "Unmute" : "Mute"}
           >
-            {muted ? <VolumeX className="h-7 w-7" strokeWidth={1.5} /> : <Volume2 className="h-7 w-7" strokeWidth={1.5} />}
+            {muted ? (
+              <VolumeX className="h-7 w-7" strokeWidth={1.5} />
+            ) : (
+              <Volume2 className="h-7 w-7" strokeWidth={1.5} />
+            )}
           </button>
         </div>
 
@@ -84,11 +98,18 @@ export function HomeMenu(props: HomeMenuProps) {
               ))}
             </svg>
 
-            <p className="absolute left-5 top-4 text-lg md:text-xl">Slide, dodge &amp; make them clash.</p>
+            <p className="absolute left-5 top-4 text-lg md:text-xl">
+              Slide, dodge &amp; make them clash.
+            </p>
 
             <div className="absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2 md:top-1/2 md:-ml-[60px]">
               <div className="home-wake" />
-              <SpriteIcon vehicle={vehicle} size={230} label={ride.name} className="home-ride-icon relative" />
+              <SpriteIcon
+                vehicle={vehicle}
+                size={230}
+                label={ride.name}
+                className="home-ride-icon relative"
+              />
             </div>
 
             {/* Desktop: label beside the ride with a leader line */}
@@ -109,7 +130,11 @@ export function HomeMenu(props: HomeMenuProps) {
               <p className="text-sm text-[var(--menu-muted)]">Chased by {chaser.name}</p>
             </div>
 
-            <button type="button" className="home-outline-btn absolute bottom-4 right-4 md:bottom-6 md:right-5" onClick={props.onShop}>
+            <button
+              type="button"
+              className="home-outline-btn absolute bottom-4 right-4 md:bottom-6 md:right-5"
+              onClick={props.onShop}
+            >
               <ShoppingCart className="h-6 w-6" strokeWidth={1.5} /> SHOP
             </button>
           </div>
@@ -143,7 +168,8 @@ export function HomeMenu(props: HomeMenuProps) {
               <p className="home-label">Level</p>
               <div className="home-field flex items-center justify-between gap-2 py-1.5 pl-5 pr-1.5 md:pl-9">
                 <span className="min-w-0 truncate text-lg md:text-xl">
-                  {level} / {unlocked > 1 ? `Unlocked up to ${unlocked}` : "Clear a level to unlock more"}
+                  {level} /{" "}
+                  {unlocked > 1 ? `Unlocked up to ${unlocked}` : "Clear a level to unlock more"}
                 </span>
                 <div className="flex shrink-0 gap-2">
                   <button
@@ -166,7 +192,11 @@ export function HomeMenu(props: HomeMenuProps) {
                   </button>
                 </div>
               </div>
-              <button type="button" className="home-play mt-2 h-14 w-full md:mt-0" onClick={props.onPlay}>
+              <button
+                type="button"
+                className="home-play mt-2 h-14 w-full md:mt-0"
+                onClick={props.onPlay}
+              >
                 PLAY <Play className="h-6 w-6 fill-current" />
               </button>
             </div>
