@@ -46,7 +46,7 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
   },
   hard: {
     label: "Hard",
-    blurb: "Fast pack · they block you",
+    blurb: "Fast pack · Ambushes",
     dinoSpeed: 340,
     dinoTurn: 2.75,
     spawnEvery: 2.1,
