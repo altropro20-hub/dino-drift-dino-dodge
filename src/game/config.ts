@@ -364,6 +364,13 @@ export const PICKUPS = {
   magnetDuration: 4,
   magnetRange: 520,
   magnetEvery: 14,
+  /** Nitro: seconds it lasts, speed multiplier, how often one appears. */
+  nitroDuration: 3.5,
+  nitroBoost: 1.6,
+  nitroEvery: 12,
+  /** Shield: blocks one hit; shove range when it pops; how often one appears. */
+  shieldPush: 220,
+  shieldEvery: 18,
   ammoEvery: 4.5,
   fireCooldown: 0.24,
   bulletSpeed: 950,
