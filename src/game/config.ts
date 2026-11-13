@@ -17,18 +17,21 @@ export interface DifficultyConfig {
   maxDinosBase: number;
   /** Whether a gun (and bullet boxes) can be found on the map. */
   guns: boolean;
+  /** Share of hunters that cut you off from the front instead of chasing from behind. */
+  blockerShare: number;
 }
 
 export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
   easy: {
     label: "Easy",
-    blurb: "Slow, clumsy dinos",
+    blurb: "Slow, clumsy hunters",
     dinoSpeed: 245,
     dinoTurn: 1.9,
     spawnEvery: 3.4,
     damageMul: 0.6,
     maxDinosBase: 3,
-    guns: false,
+    guns: true,
+    blockerShare: 0,
   },
   normal: {
     label: "Normal",
@@ -38,17 +41,19 @@ export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
     spawnEvery: 2.7,
     damageMul: 1,
     maxDinosBase: 4,
-    guns: false,
+    guns: true,
+    blockerShare: 0,
   },
   hard: {
     label: "Hard",
-    blurb: "Fast pack · find guns",
+    blurb: "Fast pack · Ambushes",
     dinoSpeed: 340,
     dinoTurn: 2.75,
     spawnEvery: 2.1,
     damageMul: 1.4,
     maxDinosBase: 5,
     guns: true,
+    blockerShare: 0.45,
   },
 };
 
@@ -64,6 +69,8 @@ export interface LevelSettings {
   trexChance: number;
   /** Gun + bullet pickups appear on this level. */
   guns: boolean;
+  /** Chance a new hunter is a blocker that heads you off from the front. */
+  blockerShare: number;
 }
 
 export const MAX_HEALTH = 100;
@@ -338,14 +345,14 @@ export const CHASERS: Record<ChaserId, ChaserConfig> = {
 /** The starter car's stats (chaser speeds scale with how fast your vehicle is compared to this). */
 export const CAR = VEHICLES.car.stats;
 
-/** Coins (every level), the gun and bullet boxes (Hard only). */
+/** Coins, coin magnet, the gun and bullet boxes (every difficulty). */
 export const PICKUPS = {
   /** Extra reach around the car for grabbing a pickup. */
   pickRadius: 26,
   /** Coins kept scattered around the car at once. */
   maxCoins: 7,
   coinEvery: 0.7,
-  /** Seconds into a Hard level before the gun shows up. */
+  /** Seconds into a level before the gun shows up. */
   gunDelay: 3,
   /** Bullets loaded in the gun when you pick it up. */
   gunAmmo: 12,
@@ -365,6 +372,12 @@ export const PICKUPS = {
   autoAimCone: 1.1,
 };
 
+/** Hard-mode blockers: how far ahead (seconds) they aim, and when they switch to a direct attack. */
+export const BLOCKER = {
+  lead: 1.25,
+  attackRange: 240,
+};
+
 export function getLevelSettings(difficulty: Difficulty, level: number): LevelSettings {
   const d = DIFFICULTIES[difficulty];
   const l = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level)));
@@ -378,5 +391,6 @@ export function getLevelSettings(difficulty: Difficulty, level: number): LevelSe
     damageMul: d.damageMul,
     trexChance: l >= 3 ? Math.min(0.4, (l - 2) * 0.06) : 0,
     guns: d.guns,
+    blockerShare: d.blockerShare,
   };
 }

@@ -4,12 +4,9 @@ import {
   Magnet,
   Crosshair,
   Heart,
-  Minus,
   Pause,
   Play,
-  Plus,
   RotateCcw,
-  ShoppingCart,
   Swords,
   Volume2,
   VolumeX,
@@ -18,7 +15,6 @@ import {
 import {
   CHASERS,
   DIFFICULTIES,
-  DIFFICULTY_ORDER,
   MAX_HEALTH,
   MAX_LEVEL,
   PICKUPS,
@@ -26,9 +22,22 @@ import {
   type Difficulty,
   type VehicleId,
 } from "@/game/config";
-import { NO_INPUT, createGame, setView, step, type GameState, type InputState } from "@/game/engine";
+import {
+  NO_INPUT,
+  createGame,
+  setView,
+  step,
+  type GameState,
+  type InputState,
+} from "@/game/engine";
 import { renderGame, type Joystick } from "@/game/render";
-import { DEFAULT_GARAGE, buyVehicle, normalizeGarage, selectVehicle, type Garage } from "@/game/shop";
+import {
+  DEFAULT_GARAGE,
+  buyVehicle,
+  normalizeGarage,
+  selectVehicle,
+  type Garage,
+} from "@/game/shop";
 import {
   playClash,
   playCoin,
@@ -43,8 +52,8 @@ import {
   unlockAudio,
 } from "@/game/sound";
 
+import { HomeMenu } from "./HomeMenu";
 import { Shop } from "./Shop";
-import { SpriteIcon } from "./SpriteIcon";
 
 type Screen = "menu" | "shop" | "playing" | "paused" | "won" | "lost";
 
@@ -139,7 +148,8 @@ export function DinoDrift() {
         const parsed = normalizeGarage(JSON.parse(g));
         garageRef.current = parsed;
         setGarageState(parsed);
-        if (screenRef.current === "menu") stateRef.current = createDemo(viewSize(), parsed.selected);
+        if (screenRef.current === "menu")
+          stateRef.current = createDemo(viewSize(), parsed.selected);
       }
       const m = localStorage.getItem(MUTE_KEY) === "1";
       setMutedState(m);
@@ -319,7 +329,10 @@ export function DinoDrift() {
     (diff: Difficulty, lvl: number) => {
       unlockAudio();
       if (endTimerRef.current) window.clearTimeout(endTimerRef.current);
-      stateRef.current = createGame(diff, lvl, { view: viewSize(), vehicle: garageRef.current.selected });
+      stateRef.current = createGame(diff, lvl, {
+        view: viewSize(),
+        vehicle: garageRef.current.selected,
+      });
       joyRef.current = null;
       driftRef.current = false;
       setDrifting(false);
@@ -357,7 +370,10 @@ export function DinoDrift() {
         togglePause();
         return;
       }
-      if (screenRef.current === "playing" && ["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(k)) {
+      if (
+        screenRef.current === "playing" &&
+        ["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(k)
+      ) {
         e.preventDefault();
       }
       keysRef.current.add(k);
@@ -479,7 +495,10 @@ export function DinoDrift() {
           <div className="safe-top pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-4">
             <div>
               <div className="flex items-center gap-2">
-                <Heart className="h-7 w-7 fill-foreground text-foreground drop-shadow-ink" strokeWidth={1.5} />
+                <Heart
+                  className="h-7 w-7 fill-foreground text-foreground drop-shadow-ink"
+                  strokeWidth={1.5}
+                />
                 <span className="game-label text-2xl">HEALTH</span>
               </div>
               <div className="health-bar mt-1" aria-label={`Health ${hud.health}`}>
@@ -488,13 +507,23 @@ export function DinoDrift() {
                 ))}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span key={hud.coins} className="hud-pill clash-pop flex items-center gap-1.5 px-3 py-1" aria-label={`${hud.coins} coins`}>
+                <span
+                  key={hud.coins}
+                  className="hud-pill clash-pop flex items-center gap-1.5 px-3 py-1"
+                  aria-label={`${hud.coins} coins`}
+                >
                   <Coins className="h-5 w-5 text-primary drop-shadow-ink" strokeWidth={2.5} />
                   <span className="game-label text-xl">{hud.coins}</span>
                 </span>
                 {hud.magnet > 0 && (
-                  <span className="hud-pill flex items-center gap-1.5 px-3 py-1" aria-label={`Magnet ${hud.magnet} seconds`}>
-                    <Magnet className="h-5 w-5 text-destructive-soft drop-shadow-ink" strokeWidth={2.5} />
+                  <span
+                    className="hud-pill flex items-center gap-1.5 px-3 py-1"
+                    aria-label={`Magnet ${hud.magnet} seconds`}
+                  >
+                    <Magnet
+                      className="h-5 w-5 text-destructive-soft drop-shadow-ink"
+                      strokeWidth={2.5}
+                    />
                     <span className="game-label text-xl">{hud.magnet}s</span>
                   </span>
                 )}
@@ -505,8 +534,13 @@ export function DinoDrift() {
                     data-empty={hud.ammo === 0}
                     aria-label={`${hud.ammo} bullets`}
                   >
-                    <Crosshair className="h-5 w-5 text-foreground drop-shadow-ink" strokeWidth={2.5} />
-                    <span className={`game-label text-xl ${hud.ammo === 0 ? "text-destructive-soft" : ""}`}>
+                    <Crosshair
+                      className="h-5 w-5 text-foreground drop-shadow-ink"
+                      strokeWidth={2.5}
+                    />
+                    <span
+                      className={`game-label text-xl ${hud.ammo === 0 ? "text-destructive-soft" : ""}`}
+                    >
                       {hud.ammo}/{PICKUPS.maxAmmo}
                     </span>
                   </span>
@@ -514,10 +548,22 @@ export function DinoDrift() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button data-ui type="button" onClick={toggleMute} className="icon-btn pointer-events-auto" aria-label={muted ? "Unmute" : "Mute"}>
+              <button
+                data-ui
+                type="button"
+                onClick={toggleMute}
+                className="icon-btn pointer-events-auto"
+                aria-label={muted ? "Unmute" : "Mute"}
+              >
                 {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
               </button>
-              <button data-ui type="button" onClick={togglePause} className="icon-btn pointer-events-auto" aria-label="Pause">
+              <button
+                data-ui
+                type="button"
+                onClick={togglePause}
+                className="icon-btn pointer-events-auto"
+                aria-label="Pause"
+              >
                 <Pause className="h-5 w-5 fill-current" />
               </button>
             </div>
@@ -586,11 +632,15 @@ export function DinoDrift() {
             <p className="hint-fade pointer-events-none absolute inset-x-0 bottom-28 text-center game-label text-lg">
               {isTouch ? "Drag anywhere to steer" : "← → steer · Space drift · ↓ brake"}
               <br />
-              <span className="text-base opacity-90">Make the {chaser.name} crash into each other!</span>
-              {difficulty === "hard" && !hud.hasGun && (
+              <span className="text-base opacity-90">
+                Make the {chaser.name} crash into each other!
+              </span>
+              {!hud.hasGun && (
                 <>
                   <br />
-                  <span className="text-base opacity-90">Follow the gold arrow to find the gun</span>
+                  <span className="text-base opacity-90">
+                    Follow the gold arrow to find the gun
+                  </span>
                 </>
               )}
             </p>
@@ -599,111 +649,47 @@ export function DinoDrift() {
       )}
 
       {screen === "menu" && (
-        <div data-ui className="overlay">
-          <span className="hud-pill safe-top absolute left-4 top-0 mt-1 flex items-center gap-1.5 px-3 py-1" aria-label={`${totalCoins} coins saved`}>
-            <Coins className="h-5 w-5 text-primary drop-shadow-ink" strokeWidth={2.5} />
-            <span className="game-label text-xl">{totalCoins}</span>
-          </span>
-          <button type="button" onClick={toggleMute} className="icon-btn safe-top absolute right-4 top-0" aria-label={muted ? "Unmute" : "Mute"}>
-            {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-          </button>
-          <div className="flex w-full max-w-sm flex-col items-center gap-6">
-            <h1 className="game-title text-center leading-[0.85]">
-              <span className="block text-7xl">DINO</span>
-              <span className="block text-8xl text-primary">DRIFT</span>
-            </h1>
-            <p className="game-label -mt-2 text-center text-lg">Slide, dodge & make them clash.</p>
-
-            <div className="panel flex w-full items-center gap-3 p-3">
-              <SpriteIcon vehicle={garage.selected} size={56} label={ride.name} className="shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="panel-heading">Your ride</p>
-                <p className="font-display text-xl italic leading-tight">{ride.name}</p>
-                <p className="text-xs opacity-85">Chased by {chaser.name}</p>
-              </div>
-              <button type="button" className="btn-game btn-game-secondary shrink-0 px-4 py-2 text-xl" onClick={() => setScreen("shop")}>
-                <ShoppingCart className="h-5 w-5" strokeWidth={2.5} /> SHOP
-              </button>
-            </div>
-
-            <div className="panel w-full space-y-5 p-5">
-              <div>
-                <p className="panel-heading">Difficulty</p>
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  {DIFFICULTY_ORDER.map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      className="choice"
-                      data-active={difficulty === d}
-                      onClick={() => chooseDifficulty(d)}
-                    >
-                      <span className="font-display text-lg italic">{DIFFICULTIES[d].label}</span>
-                      <span className="text-[11px] leading-tight opacity-80">{DIFFICULTIES[d].blurb}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <p className="panel-heading">Level</p>
-                <div className="mt-2 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    onClick={() => setLevel((l) => Math.max(1, l - 1))}
-                    disabled={level <= 1}
-                    aria-label="Previous level"
-                  >
-                    <Minus className="h-5 w-5" />
-                  </button>
-                  <div className="text-center">
-                    <div className="game-label text-4xl">{level}</div>
-                    <div className="text-xs opacity-80">
-                      {unlocked > 1 ? `Unlocked up to ${unlocked}` : "Clear a level to unlock the next"}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    onClick={() => setLevel((l) => Math.min(unlocked, l + 1))}
-                    disabled={level >= unlocked}
-                    aria-label="Next level"
-                  >
-                    <Plus className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-
-              <button type="button" className="btn-game btn-game-primary w-full" onClick={() => startLevel(difficulty, level)}>
-                <Play className="h-6 w-6 fill-current" /> PLAY
-              </button>
-            </div>
-
-            <ul className="game-label space-y-1 text-center text-sm opacity-95">
-              <li>Drag anywhere (or ← →) to steer</li>
-              <li>Hold DRIFT (or Space) to slide around corners</li>
-              <li>Hunters sneak in from the corners — trick them into each other!</li>
-              <li>Spend coins in the SHOP on new rides</li>
-              <li>Grab coins on every level</li>
-              <li>Hard: find the gun, hold FIRE (or F) and collect bullet boxes</li>
-            </ul>
-          </div>
-        </div>
+        <HomeMenu
+          coins={totalCoins}
+          muted={muted}
+          onToggleMute={toggleMute}
+          vehicle={garage.selected}
+          difficulty={difficulty}
+          onDifficulty={chooseDifficulty}
+          level={level}
+          unlocked={unlocked}
+          onLevel={setLevel}
+          onPlay={() => startLevel(difficulty, level)}
+          onShop={() => setScreen("shop")}
+        />
       )}
 
       {screen === "shop" && (
-        <Shop coins={totalCoins} garage={garage} onBuy={buy} onSelect={chooseVehicle} onBack={() => setScreen("menu")} />
+        <Shop
+          coins={totalCoins}
+          garage={garage}
+          onBuy={buy}
+          onSelect={chooseVehicle}
+          onBack={() => setScreen("menu")}
+        />
       )}
 
       {screen === "paused" && (
         <div data-ui className="overlay">
           <div className="panel flex w-full max-w-xs flex-col items-center gap-3 p-6">
             <h2 className="game-title text-5xl">PAUSED</h2>
-            <button type="button" className="btn-game btn-game-primary w-full" onClick={() => setScreen("playing")}>
+            <button
+              type="button"
+              className="btn-game btn-game-primary w-full"
+              onClick={() => setScreen("playing")}
+            >
               <Play className="h-5 w-5 fill-current" /> RESUME
             </button>
-            <button type="button" className="btn-game btn-game-secondary w-full" onClick={() => startLevel(difficulty, level)}>
+            <button
+              type="button"
+              className="btn-game btn-game-secondary w-full"
+              onClick={() => startLevel(difficulty, level)}
+            >
               <RotateCcw className="h-5 w-5" /> RESTART
             </button>
             <button type="button" className="btn-game btn-game-ghost w-full" onClick={toMenu}>
@@ -716,7 +702,9 @@ export function DinoDrift() {
       {screen === "won" && (
         <div data-ui className="overlay">
           <div className="panel flex w-full max-w-xs flex-col items-center gap-3 p-6 text-center">
-            <p className="panel-heading">{DIFFICULTIES[difficulty].label} · Level {level}</p>
+            <p className="panel-heading">
+              {DIFFICULTIES[difficulty].label} · Level {level}
+            </p>
             <h2 className="game-title text-5xl text-primary">CLEARED!</h2>
             <p className="game-label text-lg">
               {hud.target} {chaser.name} clashed
@@ -725,11 +713,19 @@ export function DinoDrift() {
               <Coins className="h-5 w-5 text-primary" strokeWidth={2.5} /> +{hud.coins} coins
             </p>
             {level < MAX_LEVEL && (
-              <button type="button" className="btn-game btn-game-primary w-full" onClick={() => startLevel(difficulty, level + 1)}>
+              <button
+                type="button"
+                className="btn-game btn-game-primary w-full"
+                onClick={() => startLevel(difficulty, level + 1)}
+              >
                 <Play className="h-5 w-5 fill-current" /> NEXT LEVEL
               </button>
             )}
-            <button type="button" className="btn-game btn-game-secondary w-full" onClick={() => startLevel(difficulty, level)}>
+            <button
+              type="button"
+              className="btn-game btn-game-secondary w-full"
+              onClick={() => startLevel(difficulty, level)}
+            >
               <RotateCcw className="h-5 w-5" /> REPLAY
             </button>
             <button type="button" className="btn-game btn-game-ghost w-full" onClick={toMenu}>
@@ -742,7 +738,9 @@ export function DinoDrift() {
       {screen === "lost" && (
         <div data-ui className="overlay">
           <div className="panel flex w-full max-w-xs flex-col items-center gap-3 p-6 text-center">
-            <p className="panel-heading">{DIFFICULTIES[difficulty].label} · Level {level}</p>
+            <p className="panel-heading">
+              {DIFFICULTIES[difficulty].label} · Level {level}
+            </p>
             <h2 className="game-title text-5xl text-destructive-soft">{chaser.loseWord}</h2>
             <p className="game-label text-lg">
               {hud.crashes}/{hud.target} clashes
@@ -750,7 +748,11 @@ export function DinoDrift() {
             <p className="game-label flex items-center gap-1.5 text-lg">
               <Coins className="h-5 w-5 text-primary" strokeWidth={2.5} /> +{hud.coins} coins
             </p>
-            <button type="button" className="btn-game btn-game-primary w-full" onClick={() => startLevel(difficulty, level)}>
+            <button
+              type="button"
+              className="btn-game btn-game-primary w-full"
+              onClick={() => startLevel(difficulty, level)}
+            >
               <RotateCcw className="h-5 w-5" /> TRY AGAIN
             </button>
             <button type="button" className="btn-game btn-game-ghost w-full" onClick={toMenu}>

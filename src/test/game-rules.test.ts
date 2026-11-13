@@ -131,15 +131,9 @@ describe("coins", () => {
   });
 });
 
-describe("gun (Hard only)", () => {
-  it.each(["easy", "normal"] as const)("no gun ever appears on %s", (diff) => {
+describe("gun (every difficulty)", () => {
+  it.each(["easy", "normal", "hard"] as const)("a gun appears on %s", (diff) => {
     const g = quietGame(diff);
-    run(g, 30);
-    expect(g.pickups.some((p) => p.kind === "gun")).toBe(false);
-  });
-
-  it("a gun appears on Hard", () => {
-    const g = quietGame("hard");
     run(g, PICKUPS.gunDelay + 1);
     expect(g.pickups.some((p) => p.kind === "gun")).toBe(true);
   });
@@ -213,5 +207,28 @@ d2("coin magnet", () => {
   i2("lasts 4 seconds", async () => {
     const { PICKUPS } = await import("@/game/config");
     e2(PICKUPS.magnetDuration).toBe(4);
+  });
+});
+
+describe("Hard-mode blockers", () => {
+  it.each(["easy", "normal"] as const)("no hunter blocks your front on %s", (diff) => {
+    const g = createGame(diff, 5, { seed: 7, initialDinos: 0, view: { w: 600, h: 1000 } });
+    for (let i = 0; i < 40; i++) spawnDino(g);
+    expect(g.dinos.every((d) => d.role === "chase")).toBe(true);
+  });
+
+  it("on Hard some hunters come to block you, others chase", () => {
+    const g = createGame("hard", 5, { seed: 7, initialDinos: 0, view: { w: 600, h: 1000 } });
+    for (let i = 0; i < 40; i++) spawnDino(g);
+    expect(g.dinos.some((d) => d.role === "block")).toBe(true);
+    expect(g.dinos.some((d) => d.role === "chase")).toBe(true);
+  });
+
+  it("a blocker spawns off-screen in front of the car", () => {
+    const g = createGame("hard", 1, { seed: 3, initialDinos: 0, view: { w: 600, h: 1000 } });
+    g.player.vx = 0;
+    g.player.vy = -300; // driving up the screen
+    const d = spawnDino(g, "raptor", "block");
+    expect(d.y).toBeLessThan(g.player.y - 500); // ahead, beyond the visible half-height
   });
 });

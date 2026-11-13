@@ -1,4 +1,5 @@
 import {
+  BLOCKER,
   CAR,
   CHASERS,
   MAX_HEALTH,
@@ -69,6 +70,8 @@ export interface Dino {
   age: number;
   /** Bullet hits left before it goes down. */
   hp: number;
+  /** "block" hunters (Hard) come at you from the front and aim far ahead of you. */
+  role: "chase" | "block";
 }
 
 export type PickupKind = "coin" | "gun" | "ammo" | "magnet";
@@ -303,14 +306,30 @@ export function spawnPoint(state: GameState) {
   };
 }
 
-export function spawnDino(state: GameState, kind?: DinoKind) {
+/** A point off-screen straight ahead of where the car is heading. */
+export function spawnAheadPoint(state: GameState) {
+  const { w, h } = state.view;
+  const { rng, player: p } = state;
+  const spd = Math.hypot(p.vx, p.vy);
+  const heading = spd > 30 ? Math.atan2(p.vy, p.vx) : p.angle;
+  const dist = Math.hypot(w, h) / 2 + 80 + rng() * 80;
+  const side = (rng() - 0.5) * Math.min(w, h) * 0.7;
+  return {
+    x: p.x + Math.cos(heading) * dist - Math.sin(heading) * side,
+    y: p.y + Math.sin(heading) * dist + Math.cos(heading) * side,
+  };
+}
+
+export function spawnDino(state: GameState, kind?: DinoKind, role?: Dino["role"]) {
   const { rng, settings, chaser } = state;
   const k: DinoKind = kind ?? (rng() < settings.trexChance ? "trex" : "raptor");
-  let pt = spawnPoint(state);
+  const r: Dino["role"] = role ?? (settings.blockerShare > 0 && rng() < settings.blockerShare ? "block" : "chase");
+  const pick = () => (r === "block" ? spawnAheadPoint(state) : spawnPoint(state));
+  let pt = pick();
   for (let i = 0; i < 6; i++) {
     const clear = state.dinos.every((d) => Math.hypot(d.x - pt.x, d.y - pt.y) > 90);
     if (clear) break;
-    pt = spawnPoint(state);
+    pt = pick();
   }
   const angle = Math.atan2(state.player.y - pt.y, state.player.x - pt.x);
   const dino: Dino = {
@@ -330,6 +349,7 @@ export function spawnDino(state: GameState, kind?: DinoKind) {
     stepSide: 1,
     age: 0,
     hp: k === "trex" ? 2 : 1,
+    role: r,
   };
   state.dinos.push(dino);
   state.sinceSpawn = 0;
@@ -454,8 +474,8 @@ function updateDinos(state: GameState, dt: number) {
     d.age += dt;
     const dist = Math.hypot(p.x - d.x, p.y - d.y);
     if (chasing && dist > farLimit) {
-      // Lost track of you — sneak back in from a corner.
-      const pt = spawnPoint(state);
+      // Lost track of you — sneak back in from a corner (blockers reappear ahead of you).
+      const pt = d.role === "block" ? spawnAheadPoint(state) : spawnPoint(state);
       d.x = pt.x;
       d.y = pt.y;
       d.vx = 0;
@@ -470,7 +490,8 @@ function updateDinos(state: GameState, dt: number) {
       d.vx *= damp;
       d.vy *= damp;
     } else {
-      const lead = c.lead[d.kind === "trex" ? 1 : 0];
+      const blocking = d.role === "block" && dist > BLOCKER.attackRange;
+      const lead = blocking ? BLOCKER.lead : c.lead[d.kind === "trex" ? 1 : 0];
       const tx = p.x + p.vx * lead;
       const ty = p.y + p.vy * lead;
       const desired = Math.atan2(ty - d.y, tx - d.x);
@@ -740,7 +761,7 @@ function updatePickups(state: GameState, dt: number) {
     }
   }
 
-  // Gun: Hard only, one per level.
+  // Gun: every difficulty, one per level.
   if (state.settings.guns && !g.has && count("gun") === 0) {
     state.gunTimer -= dt;
     if (state.gunTimer <= 0) spawnPickup(state, "gun");
