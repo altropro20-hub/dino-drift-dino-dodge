@@ -4,12 +4,9 @@ import {
   Magnet,
   Crosshair,
   Heart,
-  Minus,
   Pause,
   Play,
-  Plus,
   RotateCcw,
-  ShoppingCart,
   Swords,
   Volume2,
   VolumeX,
@@ -18,7 +15,6 @@ import {
 import {
   CHASERS,
   DIFFICULTIES,
-  DIFFICULTY_ORDER,
   MAX_HEALTH,
   MAX_LEVEL,
   PICKUPS,
@@ -45,7 +41,6 @@ import {
 
 import { HomeMenu } from "./HomeMenu";
 import { Shop } from "./Shop";
-import { SpriteIcon } from "./SpriteIcon";
 
 type Screen = "menu" | "shop" | "playing" | "paused" | "won" | "lost";
 
