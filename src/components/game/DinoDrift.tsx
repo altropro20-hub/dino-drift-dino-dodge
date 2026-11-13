@@ -43,6 +43,7 @@ import {
   unlockAudio,
 } from "@/game/sound";
 
+import { HomeMenu } from "./HomeMenu";
 import { Shop } from "./Shop";
 import { SpriteIcon } from "./SpriteIcon";
 
@@ -587,7 +588,7 @@ export function DinoDrift() {
               {isTouch ? "Drag anywhere to steer" : "← → steer · Space drift · ↓ brake"}
               <br />
               <span className="text-base opacity-90">Make the {chaser.name} crash into each other!</span>
-              {difficulty === "hard" && !hud.hasGun && (
+              {!hud.hasGun && (
                 <>
                   <br />
                   <span className="text-base opacity-90">Follow the gold arrow to find the gun</span>
@@ -599,97 +600,19 @@ export function DinoDrift() {
       )}
 
       {screen === "menu" && (
-        <div data-ui className="overlay">
-          <span className="hud-pill safe-top absolute left-4 top-0 mt-1 flex items-center gap-1.5 px-3 py-1" aria-label={`${totalCoins} coins saved`}>
-            <Coins className="h-5 w-5 text-primary drop-shadow-ink" strokeWidth={2.5} />
-            <span className="game-label text-xl">{totalCoins}</span>
-          </span>
-          <button type="button" onClick={toggleMute} className="icon-btn safe-top absolute right-4 top-0" aria-label={muted ? "Unmute" : "Mute"}>
-            {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-          </button>
-          <div className="flex w-full max-w-sm flex-col items-center gap-6">
-            <h1 className="game-title text-center leading-[0.85]">
-              <span className="block text-7xl">DINO</span>
-              <span className="block text-8xl text-primary">DRIFT</span>
-            </h1>
-            <p className="game-label -mt-2 text-center text-lg">Slide, dodge & make them clash.</p>
-
-            <div className="panel flex w-full items-center gap-3 p-3">
-              <SpriteIcon vehicle={garage.selected} size={56} label={ride.name} className="shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="panel-heading">Your ride</p>
-                <p className="font-display text-xl italic leading-tight">{ride.name}</p>
-                <p className="text-xs opacity-85">Chased by {chaser.name}</p>
-              </div>
-              <button type="button" className="btn-game btn-game-secondary shrink-0 px-4 py-2 text-xl" onClick={() => setScreen("shop")}>
-                <ShoppingCart className="h-5 w-5" strokeWidth={2.5} /> SHOP
-              </button>
-            </div>
-
-            <div className="panel w-full space-y-5 p-5">
-              <div>
-                <p className="panel-heading">Difficulty</p>
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  {DIFFICULTY_ORDER.map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      className="choice"
-                      data-active={difficulty === d}
-                      onClick={() => chooseDifficulty(d)}
-                    >
-                      <span className="font-display text-lg italic">{DIFFICULTIES[d].label}</span>
-                      <span className="text-[11px] leading-tight opacity-80">{DIFFICULTIES[d].blurb}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <p className="panel-heading">Level</p>
-                <div className="mt-2 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    onClick={() => setLevel((l) => Math.max(1, l - 1))}
-                    disabled={level <= 1}
-                    aria-label="Previous level"
-                  >
-                    <Minus className="h-5 w-5" />
-                  </button>
-                  <div className="text-center">
-                    <div className="game-label text-4xl">{level}</div>
-                    <div className="text-xs opacity-80">
-                      {unlocked > 1 ? `Unlocked up to ${unlocked}` : "Clear a level to unlock the next"}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    onClick={() => setLevel((l) => Math.min(unlocked, l + 1))}
-                    disabled={level >= unlocked}
-                    aria-label="Next level"
-                  >
-                    <Plus className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-
-              <button type="button" className="btn-game btn-game-primary w-full" onClick={() => startLevel(difficulty, level)}>
-                <Play className="h-6 w-6 fill-current" /> PLAY
-              </button>
-            </div>
-
-            <ul className="game-label space-y-1 text-center text-sm opacity-95">
-              <li>Drag anywhere (or ← →) to steer</li>
-              <li>Hold DRIFT (or Space) to slide around corners</li>
-              <li>Hunters sneak in from the corners — trick them into each other!</li>
-              <li>Spend coins in the SHOP on new rides</li>
-              <li>Grab coins on every level</li>
-              <li>Hard: find the gun, hold FIRE (or F) and collect bullet boxes</li>
-            </ul>
-          </div>
-        </div>
+        <HomeMenu
+          coins={totalCoins}
+          muted={muted}
+          onToggleMute={toggleMute}
+          vehicle={garage.selected}
+          difficulty={difficulty}
+          onDifficulty={chooseDifficulty}
+          level={level}
+          unlocked={unlocked}
+          onLevel={setLevel}
+          onPlay={() => startLevel(difficulty, level)}
+          onShop={() => setScreen("shop")}
+        />
       )}
 
       {screen === "shop" && (
