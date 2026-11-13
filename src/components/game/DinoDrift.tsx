@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Coins,
   Magnet,
+  Shield,
+  Zap,
   Crosshair,
   Heart,
   Pause,
@@ -66,6 +68,8 @@ interface Hud {
   hasGun: boolean;
   ammo: number;
   magnet: number;
+  nitro: number;
+  shield: boolean;
 }
 
 type Progress = Record<Difficulty, number>;
@@ -107,6 +111,8 @@ export function DinoDrift() {
     hasGun: false,
     ammo: 0,
     magnet: 0,
+    nitro: 0,
+    shield: false,
   });
 
   const [screen, setScreenState] = useState<Screen>("menu");
@@ -234,7 +240,7 @@ export function DinoDrift() {
             }
             return next;
           });
-        } else if (ev.type === "gun" || ev.type === "ammo" || ev.type === "magnet") {
+        } else if (ev.type === "gun" || ev.type === "ammo" || ev.type === "magnet" || ev.type === "nitro" || ev.type === "shield") {
           playPickup();
           navigator.vibrate?.(30);
         } else if (ev.type === "shoot") {
@@ -277,7 +283,9 @@ export function DinoDrift() {
         h.coins !== st.coins ||
         h.hasGun !== st.gun.has ||
         h.ammo !== st.gun.ammo ||
-        h.magnet !== Math.ceil(st.magnet)
+        h.magnet !== Math.ceil(st.magnet) ||
+        h.nitro !== Math.ceil(st.nitro) ||
+        h.shield !== st.shield
       ) {
         hudRef.current = {
           health,
@@ -288,6 +296,8 @@ export function DinoDrift() {
           hasGun: st.gun.has,
           ammo: st.gun.ammo,
           magnet: Math.ceil(st.magnet),
+          nitro: Math.ceil(st.nitro),
+          shield: st.shield,
         };
         setHud(hudRef.current);
       }
@@ -525,6 +535,17 @@ export function DinoDrift() {
                       strokeWidth={2.5}
                     />
                     <span className="game-label text-xl">{hud.magnet}s</span>
+                  </span>
+                )}
+                {hud.nitro > 0 && (
+                  <span className="hud-pill flex items-center gap-1.5 px-3 py-1" aria-label={`Nitro ${hud.nitro} seconds`}>
+                    <Zap className="h-5 w-5 text-primary drop-shadow-ink" strokeWidth={2.5} />
+                    <span className="game-label text-xl">{hud.nitro}s</span>
+                  </span>
+                )}
+                {hud.shield && (
+                  <span className="hud-pill flex items-center gap-1.5 px-3 py-1" aria-label="Shield ready">
+                    <Shield className="h-5 w-5 text-accent drop-shadow-ink" strokeWidth={2.5} />
                   </span>
                 )}
                 {hud.hasGun && (

@@ -74,7 +74,7 @@ export interface Dino {
   role: "chase" | "block";
 }
 
-export type PickupKind = "coin" | "gun" | "ammo" | "magnet";
+export type PickupKind = "coin" | "gun" | "ammo" | "magnet" | "nitro" | "shield";
 
 export interface Pickup {
   id: number;
@@ -144,6 +144,9 @@ export type GameEvent =
   | { type: "coin" }
   | { type: "gun" }
   | { type: "magnet" }
+  | { type: "nitro" }
+  | { type: "shield" }
+  | { type: "shieldBreak"; x: number; y: number }
   | { type: "ammo"; amount: number }
   | { type: "shoot" }
   | { type: "empty" }
@@ -189,6 +192,12 @@ export interface GameState {
   /** Seconds of coin magnet left. */
   magnet: number;
   magnetTimer: number;
+  /** Seconds of nitro boost left. */
+  nitro: number;
+  nitroTimer: number;
+  /** True while a shield is ready to absorb one hit. */
+  shield: boolean;
+  shieldTimer: number;
   invincible: boolean;
   rng: () => number;
 }
@@ -275,6 +284,10 @@ export function createGame(
     ammoTimer: PICKUPS.ammoEvery,
     magnet: 0,
     magnetTimer: PICKUPS.magnetEvery,
+    nitro: 0,
+    nitroTimer: PICKUPS.nitroEvery,
+    shield: false,
+    shieldTimer: PICKUPS.shieldEvery,
     invincible: !!opts.demo,
     rng: mulberry32(opts.seed ?? Math.floor(Math.random() * 1e9)),
   };
@@ -392,7 +405,8 @@ function addDecal(state: GameState, d: Decal) {
 
 function updatePlayer(state: GameState, dt: number, input: InputState) {
   const p = state.player;
-  const CARS = state.stats;
+  const boost = state.nitro > 0 ? PICKUPS.nitroBoost : 1;
+  const CARS = { ...state.stats, maxSpeed: state.stats.maxSpeed * boost, accel: state.stats.accel * boost };
   const speed = Math.hypot(p.vx, p.vy);
   const turnFactor = clamp(speed / 150, 0.25, 1);
   let turn: number;
@@ -540,6 +554,27 @@ function updateDinos(state: GameState, dt: number) {
       });
     }
   }
+}
+
+/** A ready shield eats one hit and shoves nearby chasers away. Returns true if it absorbed. */
+export function absorbWithShield(state: GameState, damage: number): boolean {
+  if (!state.shield || damage <= 0) return false;
+  const p = state.player;
+  state.shield = false;
+  p.invuln = 1.1;
+  for (const d of state.dinos) {
+    const dx = d.x - p.x, dy = d.y - p.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (dist < PICKUPS.shieldPush) {
+      d.vx = (dx / dist) * 420;
+      d.vy = (dy / dist) * 420;
+      d.stun = Math.max(d.stun, 0.9);
+    }
+  }
+  state.shake = Math.max(state.shake, 8);
+  state.texts.push({ text: "BLOCKED!", x: p.x, y: p.y - 30, life: 0.9, maxLife: 0.9, big: false });
+  state.events.push({ type: "shieldBreak", x: p.x, y: p.y });
+  return true;
 }
 
 function blast(state: GameState, x: number, y: number, n: number) {
@@ -697,6 +732,7 @@ function updatePickups(state: GameState, dt: number) {
   const reach = state.stats.radius + PICKUPS.pickRadius;
   const keep: Pickup[] = [];
   state.magnet = Math.max(0, state.magnet - dt);
+  state.nitro = Math.max(0, state.nitro - dt);
   for (const pk of state.pickups) {
     pk.age += dt;
     if (state.magnet > 0 && pk.kind === "coin") {
@@ -725,6 +761,14 @@ function updatePickups(state: GameState, dt: number) {
       state.magnet = PICKUPS.magnetDuration;
       state.texts.push({ text: "MAGNET!", x: pk.x, y: pk.y - 20, life: 1.1, maxLife: 1.1, big: false });
       state.events.push({ type: "magnet" });
+    } else if (pk.kind === "nitro") {
+      state.nitro = PICKUPS.nitroDuration;
+      state.texts.push({ text: "NITRO!", x: pk.x, y: pk.y - 20, life: 1.1, maxLife: 1.1, big: false });
+      state.events.push({ type: "nitro" });
+    } else if (pk.kind === "shield") {
+      state.shield = true;
+      state.texts.push({ text: "SHIELD!", x: pk.x, y: pk.y - 20, life: 1.1, maxLife: 1.1, big: false });
+      state.events.push({ type: "shield" });
     } else if (pk.kind === "gun") {
       g.has = true;
       g.ammo = Math.min(PICKUPS.maxAmmo, g.ammo + PICKUPS.gunAmmo);
@@ -758,6 +802,22 @@ function updatePickups(state: GameState, dt: number) {
     if (state.magnetTimer <= 0) {
       spawnPickup(state, "magnet");
       state.magnetTimer = PICKUPS.magnetEvery;
+    }
+  }
+
+  // Nitro and shield: every level, one at a time.
+  if (state.nitro <= 0 && count("nitro") === 0) {
+    state.nitroTimer -= dt;
+    if (state.nitroTimer <= 0) {
+      spawnPickup(state, "nitro");
+      state.nitroTimer = PICKUPS.nitroEvery;
+    }
+  }
+  if (!state.shield && count("shield") === 0) {
+    state.shieldTimer -= dt;
+    if (state.shieldTimer <= 0) {
+      spawnPickup(state, "shield");
+      state.shieldTimer = PICKUPS.shieldEvery;
     }
   }
 
@@ -820,6 +880,7 @@ function handleCollisions(state: GameState) {
       p.vx += nx * 200;
       p.vy += ny * 200;
       if (p.invuln > 0) continue;
+      if (absorbWithShield(state, damage)) continue;
       p.health = Math.max(0, p.health - damage);
       p.invuln = 1.1;
       if (damage > 0) {
@@ -835,6 +896,7 @@ function handleCollisions(state: GameState) {
     d.x -= nx * push * 0.4;
     d.y -= ny * push * 0.4;
     if (p.invuln > 0 || d.stun > 0) continue;
+    if (absorbWithShield(state, damage)) continue;
     p.health = Math.max(0, p.health - damage);
     p.invuln = 1.1;
     p.vx += nx * 240;

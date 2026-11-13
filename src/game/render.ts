@@ -261,8 +261,71 @@ function drawMagnetAura(ctx: CanvasRenderingContext2D, state: GameState) {
   ctx.restore();
 }
 
+function drawNitroPickup(ctx: CanvasRenderingContext2D, t: number) {
+  ctx.fillStyle = PALETTE.pickupGlow;
+  ctx.beginPath();
+  ctx.arc(0, 0, 24 + Math.sin(t * 6) * 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.nitroBody;
+  ctx.fillRect(-7, -10, 14, 24);
+  ctx.fillStyle = PALETTE.nitroCap;
+  ctx.fillRect(-4, -16, 8, 6);
+  ctx.fillStyle = PALETTE.nitroFlame;
+  ctx.fillRect(-7, 0, 14, 4);
+}
+
+function drawShieldPickup(ctx: CanvasRenderingContext2D, t: number) {
+  ctx.fillStyle = PALETTE.pickupGlow;
+  ctx.beginPath();
+  ctx.arc(0, 0, 24 + Math.sin(t * 6) * 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.shieldCyan;
+  ctx.strokeStyle = PALETTE.nitroCap;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -14);
+  ctx.lineTo(12, -9);
+  ctx.quadraticCurveTo(11, 8, 0, 15);
+  ctx.quadraticCurveTo(-11, 8, -12, -9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawBoostFx(ctx: CanvasRenderingContext2D, state: GameState) {
+  const p = state.player;
+  const r = state.stats.radius;
+  if (state.shield) {
+    ctx.save();
+    ctx.globalAlpha = 0.35 + Math.sin(state.time * 8) * 0.1;
+    ctx.fillStyle = PALETTE.shieldCyan;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r + 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = PALETTE.shieldCyan;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (state.nitro > 0) {
+    const fx = Math.cos(p.angle), fy = Math.sin(p.angle);
+    ctx.save();
+    for (let i = 0; i < 6; i++) {
+      const k = r * 0.9 + i * 9 + Math.random() * 6;
+      ctx.globalAlpha = 0.8 - i * 0.12;
+      ctx.fillStyle = PALETTE.nitroFlame;
+      ctx.beginPath();
+      ctx.arc(p.x - fx * k, p.y - fy * k, 8 - i, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 function drawPickups(ctx: CanvasRenderingContext2D, state: GameState) {
   drawMagnetAura(ctx, state);
+  drawBoostFx(ctx, state);
   for (const pk of state.pickups) {
     const pop = Math.min(1, pk.age / 0.3);
     ctx.save();
@@ -270,6 +333,8 @@ function drawPickups(ctx: CanvasRenderingContext2D, state: GameState) {
     ctx.scale(pop, pop);
     if (pk.kind === "coin") drawCoin(ctx, pk, state.time);
     else if (pk.kind === "magnet") drawMagnetPickup(ctx, state.time);
+    else if (pk.kind === "nitro") drawNitroPickup(ctx, state.time);
+    else if (pk.kind === "shield") drawShieldPickup(ctx, state.time);
     else if (pk.kind === "gun") drawGunPickup(ctx, pk, state.time);
     else drawAmmoPickup(ctx, pk, state.time);
     ctx.restore();
