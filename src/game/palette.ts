@@ -208,3 +208,24 @@ export const CHASER_COLORS: Record<ChaserId, { main: string; dark: string; accen
   shark: { main: "#6f8aa0", dark: "#4d667b", accent: "#a7bccb", eye: "#1b2a33" },
   missile: { main: "#eef2f5", dark: "#b8c3cc", accent: "#e8392f", eye: "#ffc23d" },
 };
+
+/** Multiplayer race track colors. */
+export const RACE_COLORS = {
+  grass: "#2f9e5f",
+  grassDot: "#278a52",
+  kerb: "#f4f1ea",
+  kerbRed: "#e0483e",
+  road: "#4a4f5a",
+  roadLine: "rgba(255,255,255,0.35)",
+  startA: "#ffffff",
+  startB: "#1b1e24",
+  cone: "#ff8a1f",
+  coneStripe: "#ffffff",
+  rock: "#8a8f99",
+  rockLight: "#a9aeb8",
+  barrel: "#d23b3b",
+  barrelTop: "#f2c94c",
+  shadow: "rgba(0,0,0,0.25)",
+  nameTag: "rgba(15,20,35,0.75)",
+  nameText: "#ffffff",
+} as const;

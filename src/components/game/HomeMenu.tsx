@@ -1,4 +1,5 @@
-import { Coins, Minus, Play, Plus, ShoppingCart, Volume2, VolumeX } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Coins, Users, Minus, Play, Plus, ShoppingCart, Volume2, VolumeX } from "lucide-react";
 
 import {
   CHASERS,
@@ -137,6 +138,12 @@ export function HomeMenu(props: HomeMenuProps) {
             >
               <ShoppingCart className="h-6 w-6" strokeWidth={1.5} /> SHOP
             </button>
+            <Link
+              to="/race"
+              className="home-outline-btn absolute bottom-4 left-4 md:bottom-6 md:left-5"
+            >
+              <Users className="h-6 w-6" strokeWidth={1.5} /> RACE FRIENDS
+            </Link>
           </div>
 
           {/* Controls */}
