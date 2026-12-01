@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CAR } from "@/game/config";
-import { CHECKPOINTS, clampLaps, generateTrack, startRacer, stepRacer, updateProgress } from "@/game/race";
+import { aiRaceInput, CHECKPOINTS, clampLaps, generateTrack, startRacer, stepRacer, updateProgress } from "@/game/race";
 
 describe("race track", () => {
   it("same seed gives both players the same track", () => {
@@ -46,5 +46,23 @@ describe("obstacles", () => {
     const res = stepRacer(r, t, CAR, { steer: 0, targetAngle: null, throttle: 0, handbrake: false }, 1 / 60, 3);
     expect(res.hit).toBe(true);
     expect(Math.hypot(r.vx, r.vy)).toBeLessThan(400);
+  });
+});
+
+describe("AI opponent", () => {
+  it("Easy AI drives slower than Hard AI", () => {
+    const t = generateTrack(9);
+    const r = startRacer(t, 1);
+    expect(aiRaceInput(r, t, "easy", 1).throttle).toBeLessThan(aiRaceInput(r, t, "hard", 1).throttle);
+  });
+
+  it("AI follows checkpoints and completes a lap without a second player", () => {
+    const t = generateTrack(9);
+    const r = startRacer(t, 1);
+    for (let frame = 0; frame < 60 * 120 && !r.finished; frame++) {
+      stepRacer(r, t, CAR, aiRaceInput(r, t, "normal", frame / 60), 1 / 60, 1);
+    }
+    expect(r.lap).toBe(1);
+    expect(r.finished).toBe(true);
   });
 });

@@ -547,6 +547,15 @@
   .home-hint {
     color: var(--menu-hint);
   }
+  .home-invite {
+    background: var(--menu-field);
+    border: 1px solid var(--menu-play);
+    box-shadow: 0 12px 30px -18px var(--menu-play);
+  }
+  .home-invite-icon {
+    background: var(--menu-play);
+    color: var(--menu-play-fg);
+  }
 
   .clash-pop {
     animation: clash-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);

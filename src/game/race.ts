@@ -1,6 +1,6 @@
 // Multiplayer race rules: seeded closed track, obstacles, car physics and lap counting. Pure, no DOM.
 import { mulberry32, TAU, angleDiff } from "./engine";
-import type { VehicleStats } from "./config";
+import type { Difficulty, VehicleStats } from "./config";
 
 export const TRACK_WIDTH = 210;
 export const MIN_LAPS = 1;
@@ -129,4 +129,49 @@ export function stepRacer(r: Racer, track: Track, stats: VehicleStats, input: Ra
   }
   const lapDone = updateProgress(r, near.index, track.pts.length, laps);
   return { hit, lapDone };
+}
+
+const AI_SETTINGS: Record<Difficulty, { lookahead: number; throttle: number; wobble: number }> = {
+  easy: { lookahead: 6, throttle: 0.78, wobble: 0.1 },
+  normal: { lookahead: 8, throttle: 0.92, wobble: 0.045 },
+  hard: { lookahead: 10, throttle: 1, wobble: 0 },
+};
+
+/** Follow the racing line, drifting through bends and steering around nearby obstacles. */
+export function aiRaceInput(r: Racer, track: Track, difficulty: Difficulty, elapsed: number): RaceInput {
+  const settings = AI_SETTINGS[difficulty];
+  const near = nearestIndex(track, r.x, r.y);
+  const speed = Math.hypot(r.vx, r.vy);
+  const lookahead = settings.lookahead + Math.floor(speed / 180);
+  const index = (near.index + lookahead) % track.pts.length;
+  const target = { ...track.pts[index]! };
+  const next = track.pts[(index + 1) % track.pts.length]!;
+  const dx = next.x - target.x;
+  const dy = next.y - target.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+
+  // Move the aim point to the opposite side of an obstacle close to the racing line.
+  for (const obstacle of track.obstacles) {
+    const ox = obstacle.x - target.x;
+    const oy = obstacle.y - target.y;
+    const along = ox * (dx / len) + oy * (dy / len);
+    const side = ox * nx + oy * ny;
+    if (Math.abs(along) < 85 && Math.abs(side) < obstacle.r + 42) {
+      const avoid = side >= 0 ? -1 : 1;
+      target.x += nx * avoid * (obstacle.r + 55);
+      target.y += ny * avoid * (obstacle.r + 55);
+      break;
+    }
+  }
+
+  const targetAngle = Math.atan2(target.y - r.y, target.x - r.x) + Math.sin(elapsed * 1.7) * settings.wobble;
+  const bend = Math.abs(angleDiff(Math.atan2(dy, dx), r.angle));
+  return {
+    steer: 0,
+    targetAngle,
+    throttle: settings.throttle,
+    handbrake: speed > 260 && bend > 0.55,
+  };
 }

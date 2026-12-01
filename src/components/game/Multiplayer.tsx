@@ -1,12 +1,27 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, LogOut, Search, X } from "lucide-react";
+import { ArrowLeft, Bot, Check, LogOut, Search, Users, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
-import { VEHICLES, VEHICLE_ORDER, type VehicleId } from "@/game/config";
+import {
+  DIFFICULTIES,
+  DIFFICULTY_ORDER,
+  VEHICLES,
+  VEHICLE_ORDER,
+  type Difficulty,
+  type VehicleId,
+} from "@/game/config";
 import { RACE_COLORS as C } from "@/game/palette";
-import { clampLaps, generateTrack, startRacer, stepRacer, type Racer, type Track } from "@/game/race";
+import {
+  aiRaceInput,
+  clampLaps,
+  generateTrack,
+  startRacer,
+  stepRacer,
+  type Racer,
+  type Track,
+} from "@/game/race";
 import { drawVehicle } from "@/game/sprites";
 import { normalizeGarage } from "@/game/shop";
 
@@ -16,11 +31,14 @@ const emailFor = (u: string) => `${u.toLowerCase()}@drift-players.app`;
 
 interface Profile { id: string; username: string }
 interface RaceRow { id: string; host_id: string; guest_id: string; laps: number; seed: number; status: string; winner_id: string | null }
+interface AiRace { laps: number; skill: Difficulty; seed: number }
 
 export function Multiplayer() {
   const [me, setMe] = useState<Profile | null>(null);
   const [ready, setReady] = useState(false);
   const [race, setRace] = useState<RaceRow | null>(null);
+  const [aiRace, setAiRace] = useState<AiRace | null>(null);
+  const [mode, setMode] = useState<"friends" | "ai">("friends");
 
   useEffect(() => {
     const load = async () => {
@@ -31,9 +49,9 @@ export function Multiplayer() {
       } else setMe(null);
       setReady(true);
     };
-    load();
+    void load();
     const { data: sub } = supabase.auth.onAuthStateChange((e) => {
-      if (e === "SIGNED_IN" || e === "SIGNED_OUT") load();
+      if (e === "SIGNED_IN" || e === "SIGNED_OUT") void load();
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -49,13 +67,80 @@ export function Multiplayer() {
             </button>
           )}
         </div>
-        <h1 className="mb-6 text-5xl tracking-wide md:text-7xl">RACE</h1>
-        {!ready ? <p>Loading…</p> : !me ? <AuthForm /> : race && race.status === "accepted" ? (
-          <RaceView me={me} race={race} onExit={() => setRace(null)} />
+        <h1 className="mb-5 text-5xl tracking-wide md:text-7xl">RACE</h1>
+        {race && race.status === "accepted" ? (
+          <RaceView me={me!} race={race} onExit={() => setRace(null)} />
+        ) : aiRace ? (
+          <AIRaceView race={aiRace} onExit={() => setAiRace(null)} />
         ) : (
-          <Lobby me={me} onStart={setRace} />
+          <>
+            <div className="home-field mb-5 grid grid-cols-2" aria-label="Race mode">
+              <button type="button" data-active={mode === "friends"} className="home-tab flex items-center justify-center gap-2 py-3" onClick={() => setMode("friends")}>
+                <Users className="h-5 w-5" /> FRIENDS
+              </button>
+              <button type="button" data-active={mode === "ai"} className="home-tab flex items-center justify-center gap-2 py-3" onClick={() => setMode("ai")}>
+                <Bot className="h-5 w-5" /> VS AI
+              </button>
+            </div>
+            {mode === "ai" ? (
+              <AISetup onStart={setAiRace} />
+            ) : !ready ? (
+              <p>Loading…</p>
+            ) : !me ? (
+              <AuthForm />
+            ) : (
+              <Lobby me={me} onStart={setRace} />
+            )}
+          </>
         )}
       </div>
+    </div>
+  );
+}
+
+function LapPicker({ laps, onChange }: { laps: number; onChange: (laps: number) => void }) {
+  return (
+    <div className="home-field grid grid-cols-5 md:grid-cols-10">
+      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+        <button key={n} type="button" onClick={() => onChange(n)} data-active={laps === n} className="home-tab py-2" aria-label={`${n} lap${n === 1 ? "" : "s"}`}>
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function AISetup({ onStart }: { onStart: (race: AiRace) => void }) {
+  const [laps, setLaps] = useState(3);
+  const [skill, setSkill] = useState<Difficulty>("normal");
+
+  return (
+    <div className="home-bar space-y-5 rounded-2xl p-5">
+      <div>
+        <p className="mb-1 flex items-center gap-2 text-2xl"><Bot className="h-7 w-7" /> Race the AI</p>
+        <p className="text-[var(--menu-muted)]">No sign-in needed. The AI drives the same vehicle as you on a new obstacle track.</p>
+      </div>
+      <div className="space-y-2">
+        <p className="home-label">Track length</p>
+        <LapPicker laps={laps} onChange={setLaps} />
+      </div>
+      <div className="space-y-2">
+        <p className="home-label">AI skill</p>
+        <div className="home-field grid grid-cols-3">
+          {DIFFICULTY_ORDER.map((d) => (
+            <button key={d} type="button" data-active={skill === d} className="home-tab py-3" onClick={() => setSkill(d)}>
+              {DIFFICULTIES[d].label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <button
+        type="button"
+        className="home-play h-14 w-full"
+        onClick={() => onStart({ laps: clampLaps(laps), skill, seed: Math.floor(Math.random() * 0x100000000) })}
+      >
+        START {laps} LAP{laps === 1 ? "" : "S"}
+      </button>
     </div>
   );
 }
@@ -89,7 +174,7 @@ function AuthForm() {
       <input className="home-field w-full px-4 py-3" placeholder="username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} />
       <input className="home-field w-full px-4 py-3" type="password" placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} />
       {err && <p className="text-destructive">{err}</p>}
-      <button className="home-play-btn w-full py-3 text-xl" disabled={busy}>{mode === "up" ? "CREATE PLAYER" : "SIGN IN"}</button>
+      <button className="home-play h-14 w-full text-xl" disabled={busy}>{mode === "up" ? "CREATE PLAYER" : "SIGN IN"}</button>
       <button type="button" className="w-full text-sm underline" onClick={() => setMode(mode === "up" ? "in" : "up")}>
         {mode === "up" ? "Already have a username? Sign in" : "New here? Create a username"}
       </button>
@@ -119,7 +204,7 @@ function Lobby({ me, onStart }: { me: Profile; onStart: (r: RaceRow) => void }) 
   }, [me.id, onStart]);
 
   useEffect(() => {
-    refresh();
+    void refresh();
     const ch = supabase.channel(`races-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "races" }, () => refresh())
       .subscribe();
@@ -153,11 +238,7 @@ function Lobby({ me, onStart }: { me: Profile; onStart: (r: RaceRow) => void }) 
     <div className="space-y-5">
       <div className="home-bar space-y-4 rounded-2xl p-5">
         <p className="home-label">Laps</p>
-        <div className="home-field grid grid-cols-5 md:grid-cols-10">
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-            <button key={n} type="button" onClick={() => setLaps(n)} data-active={laps === n} className="home-tab py-2">{n}</button>
-          ))}
-        </div>
+        <LapPicker laps={laps} onChange={setLaps} />
         <p className="home-label">Find a friend</p>
         <div className="home-field flex items-center gap-2 px-3">
           <Search className="h-5 w-5" />
@@ -166,7 +247,7 @@ function Lobby({ me, onStart }: { me: Profile; onStart: (r: RaceRow) => void }) 
         {results.map((p) => (
           <div key={p.id} className="flex items-center justify-between">
             <span>@{p.username}</span>
-            <button type="button" className="home-play-btn px-4 py-2" onClick={() => invite(p)}>INVITE · {laps} LAP{laps > 1 ? "S" : ""}</button>
+            <button type="button" className="home-play px-4 py-2 text-base" onClick={() => invite(p)}>INVITE · {laps} LAP{laps > 1 ? "S" : ""}</button>
           </div>
         ))}
         {q.trim().length >= 2 && results.length === 0 && <p className="text-sm opacity-70">No player with that name yet.</p>}
@@ -179,7 +260,7 @@ function Lobby({ me, onStart }: { me: Profile; onStart: (r: RaceRow) => void }) 
             <div key={r.id} className="flex items-center justify-between gap-2">
               <span>@{names[r.host_id] ?? "…"} · {r.laps} laps</span>
               <span className="flex gap-2">
-                <button type="button" aria-label="Accept" className="home-play-btn px-3 py-2" onClick={() => respond(r, true)}><Check className="h-5 w-5" /></button>
+                <button type="button" aria-label="Accept" className="home-play px-3 py-2" onClick={() => respond(r, true)}><Check className="h-5 w-5" /></button>
                 <button type="button" aria-label="Decline" className="home-outline-btn !static px-3 py-2" onClick={() => respond(r, false)}><X className="h-5 w-5" /></button>
               </span>
             </div>
@@ -196,6 +277,64 @@ function Lobby({ me, onStart }: { me: Profile; onStart: (r: RaceRow) => void }) 
   );
 }
 
+type RaceKey = "left" | "right" | "brake" | "drift";
+type Hold = (key: RaceKey) => {
+  onPointerDown: () => void;
+  onPointerUp: () => void;
+  onPointerCancel: () => void;
+  onPointerLeave: () => void;
+};
+
+function useRaceControls() {
+  const keys = useRef<Record<RaceKey, boolean>>({ left: false, right: false, brake: false, drift: false });
+  useEffect(() => {
+    const kd = (e: KeyboardEvent, v: boolean) => {
+      const k = e.key.toLowerCase();
+      if (["arrowleft", "arrowright", "arrowdown", " "].includes(k)) e.preventDefault();
+      if (k === "arrowleft" || k === "a") keys.current.left = v;
+      if (k === "arrowright" || k === "d") keys.current.right = v;
+      if (k === "arrowdown" || k === "s") keys.current.brake = v;
+      if (k === " ") keys.current.drift = v;
+    };
+    const down = (e: KeyboardEvent) => kd(e, true), up = (e: KeyboardEvent) => kd(e, false);
+    window.addEventListener("keydown", down); window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down); window.removeEventListener("keyup", up);
+    };
+  }, []);
+  const hold: Hold = (key) => ({
+    onPointerDown: () => { keys.current[key] = true; },
+    onPointerUp: () => { keys.current[key] = false; },
+    onPointerCancel: () => { keys.current[key] = false; },
+    onPointerLeave: () => { keys.current[key] = false; },
+  });
+  return { keys, hold };
+}
+
+function RaceTouchControls({ hold }: { hold: Hold }) {
+  return (
+    <div className="absolute inset-x-0 bottom-0 flex justify-between p-4 pb-8">
+      <div className="flex gap-3">
+        <button type="button" aria-label="Steer left" className="home-outline-btn !static h-20 w-20 justify-center p-0 text-3xl" {...hold("left")}>◀</button>
+        <button type="button" aria-label="Steer right" className="home-outline-btn !static h-20 w-20 justify-center p-0 text-3xl" {...hold("right")}>▶</button>
+      </div>
+      <div className="flex gap-3">
+        <button type="button" aria-label="Drift" className="home-outline-btn !static h-20 w-20 justify-center p-2 text-base" {...hold("drift")}>DRIFT</button>
+        <button type="button" aria-label="Brake" className="home-outline-btn !static h-20 w-20 justify-center p-2 text-base" {...hold("brake")}>BRAKE</button>
+      </div>
+    </div>
+  );
+}
+
+function selectedVehicle(): VehicleId {
+  try {
+    const selected = normalizeGarage(JSON.parse(localStorage.getItem(GARAGE_KEY) ?? "null")).selected;
+    return VEHICLE_ORDER.includes(selected) ? selected : "car";
+  } catch {
+    return "car";
+  }
+}
+
 interface Remote { x: number; y: number; angle: number; lap: number; vehicle: VehicleId; name: string; t: number }
 
 function RaceView({ me, race, onExit }: { me: Profile; race: RaceRow; onExit: () => void }) {
@@ -203,15 +342,13 @@ function RaceView({ me, race, onExit }: { me: Profile; race: RaceRow; onExit: ()
   const [hud, setHud] = useState({ lap: 0, oppLap: 0, countdown: 3, off: false });
   const [result, setResult] = useState<string | null>(null);
   const [oppHere, setOppHere] = useState(false);
-  const keys = useRef({ left: false, right: false, brake: false, drift: false });
+  const { keys, hold } = useRaceControls();
 
   useEffect(() => {
     const track: Track = generateTrack(race.seed);
     const slot = race.host_id === me.id ? 0 : 1;
     const car: Racer = startRacer(track, slot);
-    let vehicle: VehicleId = "car";
-    try { vehicle = normalizeGarage(JSON.parse(localStorage.getItem(GARAGE_KEY) ?? "null")).selected; } catch { /* default */ }
-    if (!VEHICLE_ORDER.includes(vehicle)) vehicle = "car";
+    const vehicle = selectedVehicle();
     const stats = VEHICLES[vehicle].stats;
     let remote: Remote | null = null;
     let startAt = 0;
@@ -232,16 +369,6 @@ function RaceView({ me, race, onExit }: { me: Profile; race: RaceRow; onExit: ()
     const cv = canvasRef.current!;
     const ctx = cv.getContext("2d")!;
     let raf = 0, last = performance.now(), sendT = 0;
-    const kd = (e: KeyboardEvent, v: boolean) => {
-      const k = e.key.toLowerCase();
-      if (k === "arrowleft" || k === "a") keys.current.left = v;
-      if (k === "arrowright" || k === "d") keys.current.right = v;
-      if (k === "arrowdown" || k === "s") keys.current.brake = v;
-      if (k === " ") keys.current.drift = v;
-    };
-    const down = (e: KeyboardEvent) => kd(e, true), up = (e: KeyboardEvent) => kd(e, false);
-    window.addEventListener("keydown", down); window.addEventListener("keyup", up);
-
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       const dpr = window.devicePixelRatio || 1;
@@ -270,16 +397,9 @@ function RaceView({ me, race, onExit }: { me: Profile; race: RaceRow; onExit: ()
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("keydown", down); window.removeEventListener("keyup", up);
       supabase.removeChannel(ch);
     };
-  }, [race, me]);
-
-  const hold = (key: "left" | "right" | "brake" | "drift") => ({
-    onPointerDown: () => { keys.current[key] = true; },
-    onPointerUp: () => { keys.current[key] = false; },
-    onPointerLeave: () => { keys.current[key] = false; },
-  });
+  }, [race, me, keys]);
 
   return (
     <div className="fixed inset-0 z-50 touch-none select-none">
@@ -294,19 +414,90 @@ function RaceView({ me, race, onExit }: { me: Profile; race: RaceRow; onExit: ()
       {result && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 bg-background/70">
           <p className="text-5xl">{result}</p>
-          <button type="button" className="home-play-btn px-8 py-3 text-xl" onClick={onExit}>BACK TO LOBBY</button>
+          <button type="button" className="home-play px-8 py-3 text-xl" onClick={onExit}>BACK TO LOBBY</button>
         </div>
       )}
-      <div className="absolute inset-x-0 bottom-0 flex justify-between p-4 pb-8">
-        <div className="flex gap-3">
-          <button type="button" aria-label="Steer left" className="home-outline-btn !static h-20 w-20 text-3xl" {...hold("left")}>◀</button>
-          <button type="button" aria-label="Steer right" className="home-outline-btn !static h-20 w-20 text-3xl" {...hold("right")}>▶</button>
-        </div>
-        <div className="flex gap-3">
-          <button type="button" aria-label="Drift" className="home-outline-btn !static h-20 w-20 text-base" {...hold("drift")}>DRIFT</button>
-          <button type="button" aria-label="Brake" className="home-outline-btn !static h-20 w-20 text-base" {...hold("brake")}>BRAKE</button>
-        </div>
+      <RaceTouchControls hold={hold} />
+    </div>
+  );
+}
+
+function AIRaceView({ race, onExit }: { race: AiRace; onExit: () => void }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [hud, setHud] = useState({ lap: 0, oppLap: 0, countdown: 3, off: false });
+  const [result, setResult] = useState<string | null>(null);
+  const { keys, hold } = useRaceControls();
+
+  useEffect(() => {
+    const track = generateTrack(race.seed);
+    const car = startRacer(track, 0);
+    const ai = startRacer(track, 1);
+    const vehicle = selectedVehicle();
+    const stats = VEHICLES[vehicle].stats;
+    const cv = canvasRef.current!;
+    const ctx = cv.getContext("2d")!;
+    const startAt = performance.now() + 3000;
+    let done = false;
+    let elapsed = 0;
+    let raf = 0;
+    let last = performance.now();
+    let hudT = 0;
+
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const dpr = window.devicePixelRatio || 1;
+      const w = cv.clientWidth, h = cv.clientHeight;
+      if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+      const go = now >= startAt;
+      const k = keys.current;
+      if (go && !done) {
+        elapsed += dt;
+        stepRacer(car, track, stats, {
+          steer: (k.right ? 1 : 0) - (k.left ? 1 : 0),
+          targetAngle: null,
+          throttle: k.brake ? -1 : 1,
+          handbrake: k.drift,
+        }, dt, race.laps);
+        if (car.finished) {
+          done = true;
+          setResult("You won! 🏆");
+        } else {
+          stepRacer(ai, track, stats, aiRaceInput(ai, track, race.skill, elapsed), dt, race.laps);
+          if (ai.finished) {
+            done = true;
+            setResult(`${DIFFICULTIES[race.skill].label} AI won!`);
+          }
+        }
+      }
+      hudT -= dt;
+      if (hudT <= 0) {
+        hudT = 1 / 15;
+        setHud({ lap: car.lap, oppLap: ai.lap, countdown: Math.max(0, Math.ceil((startAt - now) / 1000)), off: car.offTrack });
+      }
+      draw(ctx, dpr, w, h, track, car, vehicle, { x: ai.x, y: ai.y, angle: ai.angle, lap: ai.lap, vehicle, name: "AI", t: now }, now);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [race, keys]);
+
+  return (
+    <div className="fixed inset-0 z-50 touch-none select-none">
+      <canvas ref={canvasRef} className="h-full w-full" />
+      <div className="safe-top pointer-events-none absolute inset-x-0 top-0 flex justify-between p-4 text-xl">
+        <span className="home-bar rounded-xl px-3 py-1">You: lap {Math.min(hud.lap + 1, race.laps)}/{race.laps}</span>
+        <span className="home-bar rounded-xl px-3 py-1">AI: {Math.min(hud.oppLap + 1, race.laps)}/{race.laps}</span>
       </div>
+      {hud.countdown > 0 && <p className="absolute left-1/2 top-1/3 -translate-x-1/2 text-8xl">{hud.countdown}</p>}
+      {hud.off && !result && <p className="absolute left-1/2 top-24 -translate-x-1/2 text-lg">Off track — slow!</p>}
+      {result && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 bg-background/70">
+          <p className="text-5xl">{result}</p>
+          <button type="button" className="home-play px-8 py-3 text-xl" onClick={onExit}>RACE AGAIN</button>
+        </div>
+      )}
+      <RaceTouchControls hold={hold} />
     </div>
   );
 }
@@ -326,7 +517,6 @@ function draw(ctx: CanvasRenderingContext2D, dpr: number, w: number, h: number, 
   ctx.setLineDash([30, 30]); ctx.strokeStyle = C.kerb; ctx.stroke(); ctx.setLineDash([]);
   path(); ctx.strokeStyle = C.road; ctx.lineWidth = track.width; ctx.stroke();
   ctx.setLineDash([40, 40]); path(); ctx.strokeStyle = C.roadLine; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]);
-  // start line
   const a = track.pts[0]!, b = track.pts[1]!;
   const ang = Math.atan2(b.y - a.y, b.x - a.x);
   ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(ang);
@@ -357,6 +547,6 @@ function draw(ctx: CanvasRenderingContext2D, dpr: number, w: number, h: number, 
     ctx.fillStyle = C.nameTag; ctx.fillRect(x - tw / 2, y - 52, tw, 20);
     ctx.fillStyle = C.nameText; ctx.fillText(name, x, y - 37);
   };
-  if (remote) drawCar(remote.x, remote.y, remote.angle, VEHICLE_ORDER.includes(remote.vehicle) ? remote.vehicle : "car", `@${remote.name}`);
+  if (remote) drawCar(remote.x, remote.y, remote.angle, VEHICLE_ORDER.includes(remote.vehicle) ? remote.vehicle : "car", remote.name === "You" ? "You" : remote.name === "AI" ? "AI" : `@${remote.name}`);
   drawCar(car.x, car.y, car.angle, vehicle, "You");
 }

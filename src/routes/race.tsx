@@ -4,10 +4,10 @@ import { Multiplayer } from "@/components/game/Multiplayer";
 export const Route = createFileRoute("/race")({
   head: () => ({
     meta: [
-      { title: "Drift Race — Race your friends online" },
-      { name: "description", content: "Find a friend by username and race them live on a drift track full of obstacles. Pick how many laps." },
-      { property: "og:title", content: "Drift Race — Race your friends online" },
-      { property: "og:description", content: "Live 1v1 drift races with obstacles and custom lap counts." },
+      { title: "Drift Race — Race friends or AI" },
+      { name: "description", content: "Race a friend by username or challenge the AI on an obstacle track with your chosen lap count." },
+      { property: "og:title", content: "Drift Race — Race friends or AI" },
+      { property: "og:description", content: "Live friend races and solo AI challenges with obstacles and custom lap counts." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

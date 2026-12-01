@@ -11,6 +11,7 @@ import {
 } from "@/game/config";
 
 import { SpriteIcon } from "./SpriteIcon";
+import { RaceInviteAlert } from "./RaceInviteAlert";
 
 interface HomeMenuProps {
   coins: number;
@@ -84,6 +85,8 @@ export function HomeMenu(props: HomeMenuProps) {
         <h1 className="mt-4 px-1 text-7xl font-extrabold leading-none tracking-tight md:mt-8 md:px-4 md:text-[6.5rem]">
           DRIFT
         </h1>
+
+        <RaceInviteAlert />
 
         <div className="home-card mt-3 md:-mt-2">
           {/* Hero: the ride you are using */}
