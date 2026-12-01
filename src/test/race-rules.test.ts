@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CAR } from "@/game/config";
-import { aiRaceInput, CHECKPOINTS, clampLaps, generateTrack, startRacer, stepRacer, updateProgress } from "@/game/race";
+import { CAR, VEHICLES, VEHICLE_ORDER } from "@/game/config";
+import { aiRaceInput, CHECKPOINTS, clampLaps, generateTrack, nearestIndex, startRacer, stepRacer, updateProgress, type Track } from "@/game/race";
 
 describe("race track", () => {
   it("same seed gives both players the same track", () => {
@@ -64,5 +64,39 @@ describe("AI opponent", () => {
     }
     expect(r.lap).toBe(1);
     expect(r.finished).toBe(true);
+  });
+});
+
+describe("solid road barriers", () => {
+  const input = { steer: 0, targetAngle: null, throttle: 1, handbrake: false };
+  const straight: Track = {
+    pts: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 1000 }, { x: 0, y: 1000 }],
+    obstacles: [], width: 210,
+  };
+
+  it("both road edges stop every vehicle while allowing it to slide along the barrier", () => {
+    for (const id of VEHICLE_ORDER) for (const side of [-1, 1]) {
+      const stats = VEHICLES[id].stats;
+      const r = startRacer(straight, 0);
+      r.x = 500; r.y = side * (105 - stats.radius - 1);
+      r.vx = 200; r.vy = side * 500; r.angle = side * Math.PI / 4;
+      const result = stepRacer(r, straight, stats, input, 1 / 30, 1);
+      expect(result.hit).toBe(true);
+      expect(Math.abs(r.y)).toBeLessThanOrEqual(105 - stats.radius + 1e-8);
+      expect(r.vy * side).toBeLessThanOrEqual(0);
+      expect(r.vx).toBeGreaterThan(0);
+    }
+  });
+
+  it("cars stay inside curved roads during sustained driving into a barrier", () => {
+    const track = generateTrack(77);
+    track.obstacles = [];
+    const r = startRacer(track, 0);
+    let collisions = 0;
+    for (let frame = 0; frame < 600; frame++) {
+      if (stepRacer(r, track, CAR, input, 1 / 30, 10).hit) collisions++;
+      expect(nearestIndex(track, r.x, r.y).dist).toBeLessThanOrEqual(track.width / 2 - CAR.radius + 1e-7);
+    }
+    expect(collisions).toBeGreaterThan(0);
   });
 });

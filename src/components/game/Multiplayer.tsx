@@ -513,6 +513,10 @@ function draw(ctx: CanvasRenderingContext2D, dpr: number, w: number, h: number, 
     ctx.closePath();
   };
   ctx.lineJoin = "round";
+  // Continuous raised guardrails outside both kerbs; the road overpaints the middle.
+  path(); ctx.strokeStyle = C.shadow; ctx.lineWidth = track.width + 42; ctx.stroke();
+  path(); ctx.strokeStyle = C.rock; ctx.lineWidth = track.width + 34; ctx.stroke();
+  path(); ctx.strokeStyle = C.rockLight; ctx.lineWidth = track.width + 28; ctx.stroke();
   path(); ctx.strokeStyle = C.kerbRed; ctx.lineWidth = track.width + 18; ctx.stroke();
   ctx.setLineDash([30, 30]); ctx.strokeStyle = C.kerb; ctx.stroke(); ctx.setLineDash([]);
   path(); ctx.strokeStyle = C.road; ctx.lineWidth = track.width; ctx.stroke();

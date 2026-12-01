@@ -46,12 +46,21 @@ export function generateTrack(seed: number): Track {
 }
 
 export function nearestIndex(track: Track, x: number, y: number) {
-  let best = 0, bd = Infinity;
+  let best = 0, bd = Infinity, closestX = x, closestY = y;
   track.pts.forEach((p, i) => {
-    const d = (p.x - x) ** 2 + (p.y - y) ** 2;
-    if (d < bd) { bd = d; best = i; }
+    const next = track.pts[(i + 1) % track.pts.length];
+    if (!next) return;
+    const dx = next.x - p.x, dy = next.y - p.y;
+    const lengthSquared = dx * dx + dy * dy;
+    const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((x - p.x) * dx + (y - p.y) * dy) / lengthSquared));
+    const px = p.x + dx * t, py = p.y + dy * t;
+    const d = (px - x) ** 2 + (py - y) ** 2;
+    if (d < bd) {
+      bd = d; best = (i + (t >= 0.5 ? 1 : 0)) % track.pts.length;
+      closestX = px; closestY = py;
+    }
   });
-  return { index: best, dist: Math.sqrt(bd) };
+  return { index: best, dist: Math.sqrt(bd), x: closestX, y: closestY };
 }
 
 export interface Racer {
@@ -127,7 +136,19 @@ export function stepRacer(r: Racer, track: Track, stats: VehicleStats, input: Ra
       hit = true;
     }
   }
-  const lapDone = updateProgress(r, near.index, track.pts.length, laps);
+  // Solid barriers on both sides: keep the whole vehicle inside the road,
+  // including after an obstacle pushes it sideways. Preserve sliding along the rail.
+  const edge = nearestIndex(track, r.x, r.y);
+  const limit = Math.max(0, track.width / 2 - stats.radius);
+  if (edge.dist > limit && edge.dist > 0) {
+    const nx = (r.x - edge.x) / edge.dist, ny = (r.y - edge.y) / edge.dist;
+    r.x = edge.x + nx * limit; r.y = edge.y + ny * limit;
+    const outward = r.vx * nx + r.vy * ny;
+    if (outward > 0) { r.vx -= 1.2 * outward * nx; r.vy -= 1.2 * outward * ny; }
+    hit = true;
+  }
+  r.offTrack = false;
+  const lapDone = updateProgress(r, nearestIndex(track, r.x, r.y).index, track.pts.length, laps);
   return { hit, lapDone };
 }
 
