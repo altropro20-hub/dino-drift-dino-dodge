@@ -5,16 +5,16 @@ import { DinoDrift } from "@/components/game/DinoDrift";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Dino Drift — Escape the dinosaurs" },
+      { title: "Dino Drift — Drift, clash and unlock worlds" },
       {
         name: "description",
         content:
-          "Drift your little blue car through an endless jungle and trick chasing dinosaurs into crashing into each other.",
+          "Drift through endless unlockable worlds, collect coins and trick your chasers into crashing into each other.",
       },
-      { property: "og:title", content: "Dino Drift — Escape the dinosaurs" },
+      { property: "og:title", content: "Dino Drift — Drift, clash and unlock worlds" },
       {
         property: "og:description",
-        content: "Slide, dodge and make the dinosaurs clash in this top-down drift chase game.",
+        content: "Slide, dodge and clash across jungles, the Moon, Candyland and more unlockable worlds.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

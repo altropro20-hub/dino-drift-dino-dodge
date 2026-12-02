@@ -22,6 +22,7 @@ import {
   PICKUPS,
   VEHICLES,
   type Difficulty,
+  type ThemeId,
   type VehicleId,
 } from "@/game/config";
 import {
@@ -35,8 +36,10 @@ import {
 import { renderGame, type Joystick } from "@/game/render";
 import {
   DEFAULT_GARAGE,
+  buyMap,
   buyVehicle,
   normalizeGarage,
+  selectMap,
   selectVehicle,
   type Garage,
 } from "@/game/shop";
@@ -79,8 +82,12 @@ const COINS_KEY = "dino-drift-coins-v1";
 const GARAGE_KEY = "dino-drift-garage-v1";
 const DEFAULT_PROGRESS: Progress = { easy: 1, normal: 1, hard: 1 };
 
-function createDemo(view: { w: number; h: number }, vehicle: VehicleId) {
-  return createGame("normal", 4, { view, demo: true, initialDinos: 3, vehicle });
+function createDemo(
+  view: { w: number; h: number },
+  vehicle: VehicleId,
+  theme: ThemeId = VEHICLES[vehicle].theme,
+) {
+  return createGame("normal", 4, { view, demo: true, initialDinos: 3, vehicle, theme });
 }
 
 function save(key: string, value: string) {
@@ -155,7 +162,7 @@ export function DinoDrift() {
         garageRef.current = parsed;
         setGarageState(parsed);
         if (screenRef.current === "menu")
-          stateRef.current = createDemo(viewSize(), parsed.selected);
+          stateRef.current = createDemo(viewSize(), parsed.selected, parsed.selectedMap);
       }
       const m = localStorage.getItem(MUTE_KEY) === "1";
       setMutedState(m);
@@ -342,6 +349,7 @@ export function DinoDrift() {
       stateRef.current = createGame(diff, lvl, {
         view: viewSize(),
         vehicle: garageRef.current.selected,
+        theme: garageRef.current.selectedMap,
       });
       joyRef.current = null;
       driftRef.current = false;
@@ -357,7 +365,11 @@ export function DinoDrift() {
 
   const toMenu = useCallback(() => {
     if (endTimerRef.current) window.clearTimeout(endTimerRef.current);
-    stateRef.current = createDemo(viewSize(), garageRef.current.selected);
+    stateRef.current = createDemo(
+      viewSize(),
+      garageRef.current.selected,
+      garageRef.current.selectedMap,
+    );
     joyRef.current = null;
     setLevel((l) => l);
     setScreen("menu");
@@ -455,11 +467,12 @@ export function DinoDrift() {
   };
 
   const setGarage = (g: Garage) => {
-    const changed = g.selected !== garageRef.current.selected;
+    const changed =
+      g.selected !== garageRef.current.selected || g.selectedMap !== garageRef.current.selectedMap;
     garageRef.current = g;
     setGarageState(g);
     save(GARAGE_KEY, JSON.stringify(g));
-    if (changed) stateRef.current = createDemo(viewSize(), g.selected);
+    if (changed) stateRef.current = createDemo(viewSize(), g.selected, g.selectedMap);
   };
 
   const buy = (id: VehicleId) => {
@@ -475,6 +488,21 @@ export function DinoDrift() {
   const chooseVehicle = (id: VehicleId) => {
     unlockAudio();
     setGarage(selectVehicle(garageRef.current, id));
+  };
+
+  const buyWorld = (id: ThemeId) => {
+    const r = buyMap(totalCoins, garageRef.current, id);
+    if (!r.ok) return;
+    unlockAudio();
+    playPickup();
+    setTotalCoins(r.coins);
+    save(COINS_KEY, String(r.coins));
+    setGarage(r.garage);
+  };
+
+  const chooseMap = (id: ThemeId) => {
+    unlockAudio();
+    setGarage(selectMap(garageRef.current, id));
   };
 
   const chooseDifficulty = (d: Difficulty) => {
@@ -675,6 +703,7 @@ export function DinoDrift() {
           muted={muted}
           onToggleMute={toggleMute}
           vehicle={garage.selected}
+          theme={garage.selectedMap}
           difficulty={difficulty}
           onDifficulty={chooseDifficulty}
           level={level}
@@ -691,6 +720,8 @@ export function DinoDrift() {
           garage={garage}
           onBuy={buy}
           onSelect={chooseVehicle}
+          onBuyMap={buyWorld}
+          onSelectMap={chooseMap}
           onBack={() => setScreen("menu")}
         />
       )}

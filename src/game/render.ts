@@ -1,5 +1,4 @@
 import type { Dino, GameState, Pickup } from "./engine";
-import { VEHICLES } from "./config";
 import { CHASER_COLORS, PALETTE, THEMES, type ThemeColors } from "./palette";
 import { drawChaser, drawVehicle } from "./sprites";
 import { CHUNK, getChunk } from "./world";
@@ -446,7 +445,7 @@ function drawIndicators(ctx: CanvasRenderingContext2D, state: GameState, o: Rend
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, o: RenderOptions) {
   const { cssW, cssH, dpr, zoom } = o;
-  const theme = VEHICLES[state.vehicle].theme;
+  const theme = state.theme;
   const T = THEMES[theme];
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = T.ground;

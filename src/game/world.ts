@@ -119,6 +119,111 @@ function cloud(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number,
   }
 }
 
+function moonScenery(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, inside: (r: number) => number) {
+  for (let i = 0; i < 3; i++) {
+    const r = 18 + rng() * 38;
+    const x = inside(r);
+    const y = inside(r);
+    ctx.fillStyle = T.patchDeep;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r, r * 0.72, rng() * TAU, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = T.rockLight;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = T.rock;
+    ctx.beginPath();
+    ctx.ellipse(x + r * 0.12, y + r * 0.1, r * 0.55, r * 0.35, 0, 0, TAU);
+    ctx.fill();
+  }
+  for (let i = 0; i < 4; i++) {
+    const r = 4 + rng() * 8;
+    rock(ctx, T, rng, inside(r), inside(r), r);
+  }
+}
+
+function lavaScenery(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, inside: (r: number) => number) {
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (let i = 0; i < 3; i++) {
+    const x = inside(30);
+    const y = inside(30);
+    ctx.beginPath();
+    ctx.moveTo(x - 45, y + 30);
+    for (let j = 0; j < 6; j++) ctx.lineTo(x - 45 + j * 20, y + 30 - j * 12 + (rng() - 0.5) * 28);
+    ctx.strokeStyle = T.leafDark;
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.strokeStyle = T.leafMid;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.strokeStyle = T.leafLight;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  for (let i = 0; i < 4; i++) {
+    const r = 8 + rng() * 16;
+    rock(ctx, T, rng, inside(r), inside(r), r);
+  }
+}
+
+function candyScenery(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, inside: (r: number) => number) {
+  for (let i = 0; i < 4; i++) {
+    const r = 11 + rng() * 13;
+    const x = inside(r);
+    const y = inside(r * 2);
+    ctx.strokeStyle = T.grass;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x, y + r * 0.6);
+    ctx.lineTo(x, y + r * 2.2);
+    ctx.stroke();
+    ctx.fillStyle = i % 2 ? T.leafMid : T.rockLight;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = T.leafLight;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.58, 0.3, Math.PI * 1.7);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 3; i++) {
+    const r = 8 + rng() * 10;
+    ctx.fillStyle = i % 2 ? T.rock : T.leafMid;
+    blob(ctx, rng, inside(r), inside(r), r);
+    ctx.fill();
+  }
+}
+
+function neonScenery(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number) {
+  ctx.strokeStyle = T.grass;
+  ctx.globalAlpha = 0.18;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let p = 0; p <= CHUNK; p += 64) {
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, CHUNK);
+    ctx.moveTo(0, p);
+    ctx.lineTo(CHUNK, p);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 0.75;
+  for (let i = 0; i < 4; i++) {
+    const x = 35 + rng() * (CHUNK - 90);
+    const y = 35 + rng() * (CHUNK - 90);
+    const w = 18 + rng() * 30;
+    ctx.strokeStyle = i % 2 ? T.leafLight : T.rockLight;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, w, w * 0.6);
+    ctx.fillStyle = T.leafMid;
+    ctx.fillRect(x + 5, y + 5, 4, 4);
+  }
+  ctx.globalAlpha = 1;
+}
+
 function buildChunk(cx: number, cy: number, theme: ThemeId) {
   const T = THEMES[theme];
   const c = document.createElement("canvas");
@@ -143,6 +248,22 @@ function buildChunk(cx: number, cy: number, theme: ThemeId) {
       const r = 40 + rng() * 50;
       cloud(ctx, T, rng, inside(r * 1.3), inside(r), r);
     }
+    return c;
+  }
+  if (T.decoration === "craters") {
+    moonScenery(ctx, T, rng, inside);
+    return c;
+  }
+  if (T.decoration === "lava") {
+    lavaScenery(ctx, T, rng, inside);
+    return c;
+  }
+  if (T.decoration === "candy") {
+    candyScenery(ctx, T, rng, inside);
+    return c;
+  }
+  if (T.decoration === "neon") {
+    neonScenery(ctx, T, rng);
     return c;
   }
   const tufts = 3 + Math.floor(rng() * 6);

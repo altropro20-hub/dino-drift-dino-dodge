@@ -10,6 +10,7 @@ import {
   type ChaserId,
   type Difficulty,
   type LevelSettings,
+  type ThemeId,
   type VehicleId,
   type VehicleStats,
 } from "./config";
@@ -161,6 +162,7 @@ export interface GameState {
   level: number;
   settings: LevelSettings;
   vehicle: VehicleId;
+  theme: ThemeId;
   stats: VehicleStats;
   chaserId: ChaserId;
   chaser: ChaserConfig;
@@ -229,6 +231,7 @@ export interface CreateOptions {
   initialDinos?: number;
   initialCoins?: number;
   vehicle?: VehicleId;
+  theme?: ThemeId;
 }
 
 export function createGame(
@@ -244,6 +247,7 @@ export function createGame(
     level,
     settings,
     vehicle,
+    theme: opts.theme ?? vc.theme,
     stats: vc.stats,
     chaserId: vc.chaser,
     chaser: CHASERS[vc.chaser],

@@ -5,8 +5,10 @@ import {
   CHASERS,
   DIFFICULTIES,
   DIFFICULTY_ORDER,
+  MAPS,
   VEHICLES,
   type Difficulty,
+  type ThemeId,
   type VehicleId,
 } from "@/game/config";
 
@@ -18,6 +20,7 @@ interface HomeMenuProps {
   muted: boolean;
   onToggleMute: () => void;
   vehicle: VehicleId;
+  theme: ThemeId;
   difficulty: Difficulty;
   onDifficulty: (d: Difficulty) => void;
   level: number;
@@ -52,7 +55,7 @@ function contourPaths() {
 const CONTOURS = contourPaths();
 
 export function HomeMenu(props: HomeMenuProps) {
-  const { coins, muted, vehicle, difficulty, level, unlocked } = props;
+  const { coins, muted, vehicle, theme, difficulty, level, unlocked } = props;
   const ride = VEHICLES[vehicle];
   const chaser = CHASERS[ride.chaser];
   const blurb = (d: Difficulty) => DIFFICULTIES[d].blurb.replace("hunters", chaser.name);
@@ -90,7 +93,7 @@ export function HomeMenu(props: HomeMenuProps) {
 
         <div className="home-card mt-3 md:-mt-2">
           {/* Hero: the ride you are using */}
-          <div className="home-hero h-[22rem] md:h-[21rem]" data-theme={ride.theme}>
+          <div className="home-hero h-[23rem] md:h-[21rem]" data-theme={theme}>
             <svg
               className="home-lines absolute inset-0 h-full w-full"
               viewBox="0 0 1000 400"
@@ -124,29 +127,36 @@ export function HomeMenu(props: HomeMenuProps) {
                 <p className="text-xl">
                   {ride.name} — Chased by {chaser.name}
                 </p>
+                <p className="text-sm text-[var(--menu-muted)]">World: {MAPS[theme].name}</p>
               </div>
             </div>
 
             {/* Phone: label under the ride */}
-            <div className="absolute bottom-4 left-5 right-36 md:hidden">
+            <div className="absolute bottom-[5.5rem] left-5 right-5 md:hidden">
               <p className="home-label text-xs">Your ride:</p>
               <p className="text-lg leading-tight">{ride.name}</p>
-              <p className="text-sm text-[var(--menu-muted)]">Chased by {chaser.name}</p>
+              <p className="text-sm text-[var(--menu-muted)]">
+                Chased by {chaser.name} · World: {MAPS[theme].name}
+              </p>
             </div>
 
-            <button
-              type="button"
-              className="home-outline-btn absolute bottom-4 right-4 md:bottom-6 md:right-5"
-              onClick={props.onShop}
-            >
-              <ShoppingCart className="h-6 w-6" strokeWidth={1.5} /> SHOP
-            </button>
-            <Link
-              to="/race"
-              className="home-outline-btn absolute bottom-4 left-4 md:bottom-6 md:left-5"
-            >
-              <Users className="h-6 w-6" strokeWidth={1.5} /> RACE FRIENDS
-            </Link>
+            <div className="absolute inset-x-4 bottom-4 grid grid-cols-2 gap-2 md:bottom-6 md:flex md:justify-between">
+              <Link
+                to="/race"
+                className="home-outline-btn w-full min-w-0 gap-1.5 px-2 text-xs sm:text-sm md:w-auto md:px-5 md:text-lg"
+              >
+                <Users className="h-5 w-5 shrink-0 md:h-6 md:w-6" strokeWidth={1.5} />
+                RACE FRIENDS
+              </Link>
+              <button
+                type="button"
+                className="home-outline-btn w-full min-w-0 gap-1.5 px-2 text-xs sm:text-sm md:w-auto md:px-5 md:text-lg"
+                onClick={props.onShop}
+              >
+                <ShoppingCart className="h-5 w-5 shrink-0 md:h-6 md:w-6" strokeWidth={1.5} />
+                SHOP
+              </button>
+            </div>
           </div>
 
           {/* Controls */}

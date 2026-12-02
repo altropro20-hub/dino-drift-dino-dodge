@@ -78,18 +78,54 @@ export const MAX_LEVEL = 99;
 
 export type VehicleId = "car" | "bike" | "truck" | "tank" | "boat" | "jet";
 export type ChaserId = "dino" | "bull" | "yeti" | "drone" | "shark" | "missile";
-export type ThemeId = "jungle" | "desert" | "snow" | "mud" | "ocean" | "sky";
+export type ThemeId =
+  | "jungle"
+  | "desert"
+  | "snow"
+  | "mud"
+  | "ocean"
+  | "sky"
+  | "moon"
+  | "dragon"
+  | "candy"
+  | "neon";
 
 export const VEHICLE_ORDER: VehicleId[] = ["car", "bike", "truck", "tank", "boat", "jet"];
+export const THEME_ORDER: ThemeId[] = [
+  "jungle",
+  "desert",
+  "snow",
+  "mud",
+  "ocean",
+  "sky",
+  "moon",
+  "dragon",
+  "candy",
+  "neon",
+];
 
-export const THEMES_LABEL: Record<ThemeId, string> = {
-  jungle: "Jungle",
-  desert: "Desert",
-  snow: "Snow",
-  mud: "Battlefield",
-  ocean: "Ocean",
-  sky: "Sky",
+export interface MapConfig {
+  name: string;
+  blurb: string;
+  /** Coin price for standalone maps; vehicle worlds unlock with their vehicle. */
+  price: number;
+}
+
+export const MAPS: Record<ThemeId, MapConfig> = {
+  jungle: { name: "Jungle", blurb: "The original dinosaur hunting ground", price: 0 },
+  desert: { name: "Desert", blurb: "Sun-baked sand and cacti", price: 0 },
+  snow: { name: "Snow", blurb: "A frozen wilderness", price: 0 },
+  mud: { name: "Battlefield", blurb: "Mud, steel and smoke", price: 0 },
+  ocean: { name: "Ocean", blurb: "Open water and coral", price: 0 },
+  sky: { name: "Sky", blurb: "A world above the clouds", price: 0 },
+  moon: { name: "Moon Base", blurb: "Craters and moon rocks in deep space", price: 90 },
+  dragon: { name: "Dragon Realm", blurb: "Volcanic ash and glowing lava", price: 140 },
+  candy: { name: "Candyland", blurb: "Lollipops and pastel candy hills", price: 180 },
+  neon: { name: "Neon Grid", blurb: "Electric lights in a digital city", price: 240 },
 };
+
+/** Extra standalone worlds sold in the Shop. */
+export const SHOP_MAP_ORDER = ["moon", "dragon", "candy", "neon"] as const;
 
 export interface VehicleStats {
   maxSpeed: number;
