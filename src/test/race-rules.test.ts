@@ -100,3 +100,23 @@ describe("solid road barriers", () => {
     expect(collisions).toBeGreaterThan(0);
   });
 });
+
+describe("less frustrating racing", () => {
+  it("bumping an obstacle keeps most of your speed", async () => {
+    const { OBSTACLE_KEEP } = await import("@/game/race");
+    expect(OBSTACLE_KEEP).toBeGreaterThanOrEqual(0.75);
+  });
+  it("drifting then releasing gives a speed boost", () => {
+    const t = generateTrack(3); t.obstacles = [];
+    const r = startRacer(t, 0); r.vx = Math.cos(r.angle) * 300; r.vy = Math.sin(r.angle) * 300;
+    for (let i = 0; i < 40; i++) stepRacer(r, t, CAR, { steer: 0, targetAngle: null, throttle: 1, handbrake: true }, 1 / 60, 3);
+    stepRacer(r, t, CAR, { steer: 0, targetAngle: null, throttle: 1, handbrake: false }, 1 / 60, 3);
+    expect(r.boost).toBeGreaterThan(0);
+  });
+  it("trailing car gets a catch-up boost, leading AI eases off", async () => {
+    const { catchUpFactor } = await import("@/game/race");
+    expect(catchUpFactor(0, 100, 224, false)).toBeGreaterThan(1);
+    expect(catchUpFactor(100, 0, 224, true)).toBeLessThan(1);
+    expect(catchUpFactor(100, 0, 224, false)).toBe(1);
+  });
+});

@@ -302,4 +302,6 @@ export const RACE_COLORS = {
   shadow: "rgba(0,0,0,0.25)",
   nameTag: "rgba(15,20,35,0.75)",
   nameText: "#ffffff",
+  driftCharge: "rgba(56,189,248,0.45)",
+  boostGlow: "rgba(251,146,60,0.6)",
 } as const;

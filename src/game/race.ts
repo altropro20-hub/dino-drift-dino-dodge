@@ -6,6 +6,23 @@ export const TRACK_WIDTH = 210;
 export const MIN_LAPS = 1;
 export const MAX_LAPS = 10;
 export const CHECKPOINTS = 4;
+/** Fraction of speed kept after bumping an obstacle (forgiving, not a dead stop). */
+export const OBSTACLE_KEEP = 0.8;
+export const DRIFT_CHARGE_MIN = 0.35;
+export const DRIFT_CHARGE_MAX = 1.5;
+export const DRIFT_BOOST = 1.35;
+
+/** Race progress in track samples, for comparing who is ahead. */
+export function raceProgress(r: Racer, track: Track) {
+  return r.lap * track.pts.length + nearestIndex(track, r.x, r.y).index;
+}
+
+/** Keeps races close: the trailing car gets up to +12% top speed, a far-ahead AI eases off. */
+export function catchUpFactor(self: number, other: number, total: number, isAi: boolean) {
+  const gap = (other - self) / total; // >0: self is behind
+  if (gap > 0) return 1 + Math.min(0.12, gap * 0.4);
+  return isAi ? Math.max(0.85, 1 + gap * 0.4) : 1;
+}
 
 export interface Obstacle { x: number; y: number; r: number; kind: "cone" | "rock" | "barrel" }
 export interface Track { pts: { x: number; y: number }[]; obstacles: Obstacle[]; width: number }
@@ -70,6 +87,10 @@ export interface Racer {
   lap: number;
   finished: boolean;
   offTrack: boolean;
+  /** Seconds of drifting stored; released as a speed boost. */
+  driftCharge: number;
+  /** Seconds of drift boost remaining. */
+  boost: number;
 }
 
 export function startRacer(track: Track, slot: 0 | 1): Racer {
@@ -79,7 +100,7 @@ export function startRacer(track: Track, slot: 0 | 1): Racer {
   return {
     x: a.x - Math.sin(ang) * side - Math.cos(ang) * 60,
     y: a.y + Math.cos(ang) * side - Math.sin(ang) * 60,
-    vx: 0, vy: 0, angle: ang, nextCp: 1, lap: 0, finished: false, offTrack: false,
+    vx: 0, vy: 0, angle: ang, nextCp: 1, lap: 0, finished: false, offTrack: false, driftCharge: 0, boost: 0,
   };
 }
 
@@ -100,7 +121,7 @@ export function updateProgress(r: Racer, index: number, total: number, laps: num
 
 export interface RaceInput { steer: number; targetAngle: number | null; throttle: number; handbrake: boolean }
 
-export function stepRacer(r: Racer, track: Track, stats: VehicleStats, input: RaceInput, dt: number, laps: number) {
+export function stepRacer(r: Racer, track: Track, stats: VehicleStats, input: RaceInput, dt: number, laps: number, catchUp = 1) {
   const speed = Math.hypot(r.vx, r.vy);
   const turn = input.targetAngle !== null
     ? Math.max(-1, Math.min(1, angleDiff(input.targetAngle, r.angle) * 5))
@@ -110,13 +131,21 @@ export function stepRacer(r: Racer, track: Track, stats: VehicleStats, input: Ra
   const fx = Math.cos(r.angle), fy = Math.sin(r.angle);
   let fwd = r.vx * fx + r.vy * fy;
   let lat = -r.vx * fy + r.vy * fx;
+  // Drift-to-boost: holding drift at speed charges; releasing fires a boost.
+  if (input.handbrake && speed > 120) r.driftCharge = Math.min(DRIFT_CHARGE_MAX, r.driftCharge + dt);
+  else if (!input.handbrake && r.driftCharge > 0) {
+    if (r.driftCharge >= DRIFT_CHARGE_MIN) r.boost = Math.max(r.boost, r.driftCharge * 1.2);
+    r.driftCharge = 0;
+  }
+  r.boost = Math.max(0, r.boost - dt);
+  const boostMul = r.boost > 0 ? DRIFT_BOOST : 1;
   const throttle = r.finished ? 0 : input.throttle;
   if (throttle < 0) fwd -= stats.brake * dt;
-  else fwd += (input.handbrake ? stats.accel * 0.35 : stats.accel * throttle) * dt;
+  else fwd += (input.handbrake ? stats.accel * 0.35 : stats.accel * throttle * boostMul) * dt;
   fwd *= Math.exp(-(input.handbrake ? 0.9 : 0.35) * dt);
   const near = nearestIndex(track, r.x, r.y);
   r.offTrack = near.dist > track.width / 2;
-  const max = stats.maxSpeed * (r.offTrack ? 0.45 : 1);
+  const max = stats.maxSpeed * boostMul * catchUp;
   if (fwd > max) fwd -= Math.min(fwd - max, 900 * dt);
   if (fwd < stats.minSpeed) fwd = stats.minSpeed;
   lat *= Math.exp(-(input.handbrake ? stats.handbrakeGrip : stats.grip) * dt);
@@ -131,8 +160,8 @@ export function stepRacer(r: Racer, track: Track, stats: VehicleStats, input: Ra
       const nx = dx / d, ny = dy / d;
       r.x = o.x + nx * min; r.y = o.y + ny * min;
       const vn = r.vx * nx + r.vy * ny;
-      if (vn < 0) { r.vx -= 1.6 * vn * nx; r.vy -= 1.6 * vn * ny; }
-      r.vx *= 0.55; r.vy *= 0.55;
+      if (vn < 0) { r.vx -= 1.3 * vn * nx; r.vy -= 1.6 * vn * ny; }
+      r.vx *= OBSTACLE_KEEP; r.vy *= OBSTACLE_KEEP;
       hit = true;
     }
   }
@@ -144,7 +173,7 @@ export function stepRacer(r: Racer, track: Track, stats: VehicleStats, input: Ra
     const nx = (r.x - edge.x) / edge.dist, ny = (r.y - edge.y) / edge.dist;
     r.x = edge.x + nx * limit; r.y = edge.y + ny * limit;
     const outward = r.vx * nx + r.vy * ny;
-    if (outward > 0) { r.vx -= 1.2 * outward * nx; r.vy -= 1.2 * outward * ny; }
+    if (outward > 0) { r.vx -= 1.0 * outward * nx; r.vy -= 1.2 * outward * ny; }
     hit = true;
   }
   r.offTrack = false;

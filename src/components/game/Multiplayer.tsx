@@ -3,6 +3,7 @@ import { ArrowLeft, Bot, Check, LogOut, Search, Users, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
+import { playPickup } from "@/game/sound";
 import { supabase } from "@/integrations/supabase/client";
 import {
   DIFFICULTIES,
@@ -15,6 +16,8 @@ import {
 import { RACE_COLORS as C } from "@/game/palette";
 import {
   aiRaceInput,
+  catchUpFactor,
+  raceProgress,
   clampLaps,
   generateTrack,
   startRacer,
@@ -442,6 +445,7 @@ function AIRaceView({ race, onExit }: { race: AiRace; onExit: () => void }) {
     let raf = 0;
     let last = performance.now();
     let hudT = 0;
+    let prevBoost = 0;
 
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -453,17 +457,20 @@ function AIRaceView({ race, onExit }: { race: AiRace; onExit: () => void }) {
       const k = keys.current;
       if (go && !done) {
         elapsed += dt;
+        const pc = raceProgress(car, track), pa = raceProgress(ai, track), tot = track.pts.length;
         stepRacer(car, track, stats, {
           steer: (k.right ? 1 : 0) - (k.left ? 1 : 0),
           targetAngle: null,
           throttle: k.brake ? -1 : 1,
           handbrake: k.drift,
-        }, dt, race.laps);
+        }, dt, race.laps, catchUpFactor(pc, pa, tot, false));
+        if (car.boost > 0 && car.boost > prevBoost + 0.1) playPickup();
+        prevBoost = car.boost;
         if (car.finished) {
           done = true;
           setResult("You won! 🏆");
         } else {
-          stepRacer(ai, track, stats, aiRaceInput(ai, track, race.skill, elapsed), dt, race.laps);
+          stepRacer(ai, track, stats, aiRaceInput(ai, track, race.skill, elapsed), dt, race.laps, catchUpFactor(pa, pc, tot, true));
           if (ai.finished) {
             done = true;
             setResult(`${DIFFICULTIES[race.skill].label} AI won!`);
@@ -552,5 +559,9 @@ function draw(ctx: CanvasRenderingContext2D, dpr: number, w: number, h: number, 
     ctx.fillStyle = C.nameText; ctx.fillText(name, x, y - 37);
   };
   if (remote) drawCar(remote.x, remote.y, remote.angle, VEHICLE_ORDER.includes(remote.vehicle) ? remote.vehicle : "car", remote.name === "You" ? "You" : remote.name === "AI" ? "AI" : `@${remote.name}`);
+  if (car.boost > 0 || car.driftCharge > 0.35) {
+    ctx.fillStyle = car.boost > 0 ? C.boostGlow : C.driftCharge;
+    ctx.beginPath(); ctx.arc(car.x, car.y, 34 + (car.boost > 0 ? Math.sin(now / 40) * 4 : car.driftCharge * 8), 0, Math.PI * 2); ctx.fill();
+  }
   drawCar(car.x, car.y, car.angle, vehicle, "You");
 }
