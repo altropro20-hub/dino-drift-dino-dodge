@@ -506,8 +506,11 @@
   }
   .home-label {
     font-size: 0.95rem;
-    letter-spacing: 0.04em;
+    letter-spacing: 0;
     text-transform: uppercase;
+    color: var(--menu-muted);
+  }
+  .home-level-status {
     color: var(--menu-muted);
   }
   .home-field {
@@ -566,7 +569,7 @@
     color: var(--menu-play-fg);
     font-weight: 600;
     font-size: 1.75rem;
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
     box-shadow: 0 8px 20px -8px oklch(0.77 0.14 70 / 0.6);
     transition: filter 0.15s, transform 0.1s;
   }

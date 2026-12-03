@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Coins, Users, Minus, Play, Plus, ShoppingCart, Volume2, VolumeX } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { playMenuSound, setMuted } from "@/game/sound";
 
 import {
   CHASERS,
@@ -59,6 +61,11 @@ export function HomeMenu(props: HomeMenuProps) {
   const ride = VEHICLES[vehicle];
   const chaser = CHASERS[ride.chaser];
   const blurb = (d: Difficulty) => DIFFICULTIES[d].blurb.replace("hunters", chaser.name);
+  const withSound = (action: () => void, sound: "select" | "start" = "select") => {
+    setMuted(muted);
+    playMenuSound(sound);
+    action();
+  };
 
   return (
     <div data-ui className="home-menu">
@@ -71,9 +78,15 @@ export function HomeMenu(props: HomeMenuProps) {
             <Coins className="h-7 w-7 text-primary md:h-8 md:w-8" strokeWidth={1.75} />
             {coins}
           </span>
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
-            onClick={props.onToggleMute}
+            onClick={() => {
+              props.onToggleMute();
+              setMuted(!muted);
+              if (muted) playMenuSound();
+            }}
             className="inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-accent"
             aria-label={muted ? "Unmute" : "Mute"}
           >
@@ -82,7 +95,7 @@ export function HomeMenu(props: HomeMenuProps) {
             ) : (
               <Volume2 className="h-7 w-7" strokeWidth={1.5} />
             )}
-          </button>
+          </Button>
         </div>
 
         <h1 className="mt-4 px-1 text-7xl font-extrabold leading-none tracking-tight md:mt-8 md:px-4 md:text-[6.5rem]">
@@ -141,84 +154,91 @@ export function HomeMenu(props: HomeMenuProps) {
             </div>
 
             <div className="absolute inset-x-4 bottom-4 grid grid-cols-2 gap-2 md:bottom-6 md:flex md:justify-between">
-              <Link
-                to="/race"
-                className="home-outline-btn w-full min-w-0 gap-1.5 px-2 text-xs sm:text-sm md:w-auto md:px-5 md:text-lg"
-              >
+              <Button asChild variant="menu" className="h-auto w-full min-w-0 gap-1.5 px-2 text-xs sm:text-sm md:w-auto md:px-5 md:text-lg">
+              <Link to="/race" onClick={() => withSound(() => {})}>
                 <Users className="h-5 w-5 shrink-0 md:h-6 md:w-6" strokeWidth={1.5} />
                 RACE FRIENDS
               </Link>
-              <button
+              </Button>
+              <Button
+                variant="menu"
                 type="button"
-                className="home-outline-btn w-full min-w-0 gap-1.5 px-2 text-xs sm:text-sm md:w-auto md:px-5 md:text-lg"
-                onClick={props.onShop}
+                className="h-auto w-full min-w-0 gap-1.5 px-2 text-xs sm:text-sm md:w-auto md:px-5 md:text-lg"
+                onClick={() => withSound(props.onShop)}
               >
                 <ShoppingCart className="h-5 w-5 shrink-0 md:h-6 md:w-6" strokeWidth={1.5} />
                 SHOP
-              </button>
+              </Button>
             </div>
           </div>
 
           {/* Controls */}
-          <div className="home-bar space-y-4 p-4 md:p-5">
-            <div className="grid gap-2 md:grid-cols-[7.5rem_minmax(0,1fr)] md:items-center md:gap-4">
-              <p className="home-label">Difficulty</p>
-              <div className="home-field grid grid-cols-3">
+          <div className="home-bar space-y-4 p-4 md:space-y-5 md:p-6">
+            <div className="space-y-2">
+              <p id="difficulty-label" className="home-label">Difficulty</p>
+              <div className="home-field grid grid-cols-3" role="group" aria-labelledby="difficulty-label">
                 {DIFFICULTY_ORDER.map((d) => (
-                  <button
+                  <Button
+                    variant="menuTab"
                     key={d}
                     type="button"
-                    className="home-tab"
+                    className="h-auto min-h-20 min-w-0 whitespace-normal px-1.5 py-3 md:min-h-24 md:px-3"
                     data-active={difficulty === d}
-                    onClick={() => props.onDifficulty(d)}
+                    aria-pressed={difficulty === d}
+                    onClick={() => withSound(() => props.onDifficulty(d))}
                   >
-                    <span className="hidden text-lg md:inline">
-                      {DIFFICULTIES[d].label} - {blurb(d)}
+                    <span className="flex min-w-0 flex-col items-center gap-1">
+                      <span className="text-lg font-semibold md:text-xl">{DIFFICULTIES[d].label}</span>
+                      <span className="text-xs font-normal leading-snug opacity-80 md:text-sm">{blurb(d)}</span>
                     </span>
-                    <span className="flex flex-col items-center md:hidden">
-                      <span className="text-lg font-medium">{DIFFICULTIES[d].label}</span>
-                      <span className="text-[11px] leading-tight opacity-80">{blurb(d)}</span>
-                    </span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
 
-            <div className="grid gap-2 md:grid-cols-[7.5rem_minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-4">
+            <Button
+              variant="menuPlay"
+              type="button"
+              className="h-14 w-full rounded-lg text-2xl font-semibold [&_svg]:size-6 md:h-16"
+              onClick={() => withSound(props.onPlay, "start")}
+            >
+              PLAY <Play className="h-6 w-6 fill-current" />
+            </Button>
+
+            <div className="space-y-2">
               <p className="home-label">Level</p>
-              <div className="home-field flex items-center justify-between gap-2 py-1.5 pl-5 pr-1.5 md:pl-9">
-                <span className="min-w-0 truncate text-lg md:text-xl">
-                  {level} /{" "}
-                  {unlocked > 1 ? `Unlocked up to ${unlocked}` : "Clear a level to unlock more"}
-                </span>
+              <div className="home-field flex min-h-16 items-center justify-between gap-3 p-2 pl-4 md:pl-5">
+                <div className="min-w-0">
+                  <p className="text-xl font-semibold leading-tight md:text-2xl">Level {level}</p>
+                  <p className="home-level-status mt-0.5 text-xs leading-snug md:text-sm">
+                    {unlocked > 1 ? `Unlocked up to ${unlocked}` : "1 unlocked"}
+                  </p>
+                </div>
                 <div className="flex shrink-0 gap-2">
-                  <button
+                  <Button
+                    variant="menuStep"
+                    size="icon"
+                    className="h-11 w-11 [&_svg]:size-5"
                     type="button"
-                    className="home-step"
-                    onClick={() => props.onLevel(Math.max(1, level - 1))}
+                    onClick={() => withSound(() => props.onLevel(Math.max(1, level - 1)))}
                     disabled={level <= 1}
                     aria-label="Previous level"
                   >
                     <Minus className="h-5 w-5" />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="menuStep"
+                    size="icon"
+                    className="h-11 w-11 [&_svg]:size-5"
                     type="button"
-                    className="home-step"
-                    onClick={() => props.onLevel(Math.min(unlocked, level + 1))}
+                    onClick={() => withSound(() => props.onLevel(Math.min(unlocked, level + 1)))}
                     disabled={level >= unlocked}
                     aria-label="Next level"
                   >
                     <Plus className="h-5 w-5" />
-                  </button>
+                  </Button>
                 </div>
               </div>
-              <button
-                type="button"
-                className="home-play mt-2 h-14 w-full md:mt-0"
-                onClick={props.onPlay}
-              >
-                PLAY <Play className="h-6 w-6 fill-current" />
-              </button>
             </div>
           </div>
         </div>

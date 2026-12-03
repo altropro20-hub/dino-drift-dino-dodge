@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Organize home controls with Play above Level and add menu sound effects
 - [x] Vehicles: bike, monster truck, tank, speedboat, jet (stats + drawings)
 - [x] Chasers per vehicle: bulls, yetis, drones, sharks, missiles
 - [x] Map look per vehicle

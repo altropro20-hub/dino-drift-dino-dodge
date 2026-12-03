@@ -93,6 +93,18 @@ export function playPickup() {
   [440, 660, 880].forEach((f, i) => tone(a, "triangle", f, f * 1.02, 0.14, 0.2, i * 0.06));
 }
 
+/** Short menu feedback, using the same audio context and mute setting as gameplay. */
+export function playMenuSound(action: "select" | "start" = "select") {
+  unlockAudio();
+  const a = ready();
+  if (!a) return;
+  if (action === "start") {
+    [330, 440, 660].forEach((f, i) => tone(a, "triangle", f, f, 0.16, 0.12, i * 0.06));
+  } else {
+    tone(a, "sine", 620, 880, 0.07, 0.1);
+  }
+}
+
 export function playShoot() {
   const a = ready();
   if (!a) return;

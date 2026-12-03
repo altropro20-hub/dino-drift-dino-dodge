@@ -33,3 +33,4 @@ use the editor.
 - Game logic lives in pure modules under `src/game/` (config, engine) with no DOM access; drawing (`render.ts`, `world.ts`) and React UI (`src/components/game/`) consume it. Why: keeps rules unit-testable in `src/test/game-rules.test.ts`.
 - Canvas colors live in `src/game/palette.ts`; HTML UI uses tokens/classes in `src/styles.css`. Why: canvas cannot read Tailwind tokens.
 - Shop/vehicle ownership rules are pure functions in `src/game/shop.ts`; the UI only persists their results to localStorage. Why: purchase rules stay testable in `src/test/shop-rules.test.ts`.
+- Menu feedback uses the shared synthesized audio context in `src/game/sound.ts` and respects the gameplay mute setting. Why: sound controls remain consistent without separate audio assets.
