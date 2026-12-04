@@ -88,7 +88,11 @@ export type ThemeId =
   | "moon"
   | "dragon"
   | "candy"
-  | "neon";
+  | "neon"
+  | "crystal"
+  | "enchanted"
+  | "ruins"
+  | "mushroom";
 
 export const VEHICLE_ORDER: VehicleId[] = ["car", "bike", "truck", "tank", "boat", "jet"];
 export const THEME_ORDER: ThemeId[] = [
@@ -102,6 +106,10 @@ export const THEME_ORDER: ThemeId[] = [
   "dragon",
   "candy",
   "neon",
+  "crystal",
+  "enchanted",
+  "ruins",
+  "mushroom",
 ];
 
 export interface MapConfig {
@@ -122,10 +130,27 @@ export const MAPS: Record<ThemeId, MapConfig> = {
   dragon: { name: "Dragon Realm", blurb: "Volcanic ash and glowing lava", price: 140 },
   candy: { name: "Candyland", blurb: "Lollipops and pastel candy hills", price: 180 },
   neon: { name: "Neon Grid", blurb: "Electric lights in a digital city", price: 240 },
+  crystal: { name: "Crystal Cavern", blurb: "Turquoise crystals and shimmering stone", price: 280 },
+  enchanted: {
+    name: "Enchanted Forest",
+    blurb: "Ancient trees and glowing fairy rings",
+    price: 320,
+  },
+  ruins: { name: "Lost Ruins", blurb: "Broken columns and forgotten temples", price: 360 },
+  mushroom: { name: "Mushroom Kingdom", blurb: "Giant red mushrooms and spotted caps", price: 400 },
 };
 
 /** Extra standalone worlds sold in the Shop. */
-export const SHOP_MAP_ORDER = ["moon", "dragon", "candy", "neon"] as const;
+export const SHOP_MAP_ORDER = [
+  "moon",
+  "dragon",
+  "candy",
+  "neon",
+  "crystal",
+  "enchanted",
+  "ruins",
+  "mushroom",
+] as const;
 
 export interface VehicleStats {
   maxSpeed: number;

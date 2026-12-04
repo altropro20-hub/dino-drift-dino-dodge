@@ -1,4 +1,18 @@
-import { Candy, Check, ChevronLeft, Coins, Flame, Lock, Moon, Sparkles } from "lucide-react";
+import {
+  Candy,
+  Check,
+  ChevronLeft,
+  Coins,
+  Flame,
+  Gem,
+  Landmark,
+  Leaf,
+  Lock,
+  Moon,
+  Sprout,
+  Sparkles,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import {
   CHASERS,
@@ -23,17 +37,18 @@ interface ShopProps {
   onBack: () => void;
 }
 
-const MAP_ICONS = { moon: Moon, dragon: Flame, candy: Candy, neon: Sparkles };
+const MAP_ICONS = {
+  moon: Moon,
+  dragon: Flame,
+  candy: Candy,
+  neon: Sparkles,
+  crystal: Gem,
+  enchanted: Leaf,
+  ruins: Landmark,
+  mushroom: Sprout,
+};
 
-export function Shop({
-  coins,
-  garage,
-  onBuy,
-  onSelect,
-  onBuyMap,
-  onSelectMap,
-  onBack,
-}: ShopProps) {
+export function Shop({ coins, garage, onBuy, onSelect, onBuyMap, onSelectMap, onBack }: ShopProps) {
   return (
     <div data-ui className="overlay items-start">
       <div className="flex w-full max-w-md flex-col gap-4 pb-8">
@@ -112,7 +127,9 @@ export function Shop({
 
         <div className="mt-3">
           <h3 className="game-label text-xl">MAPS</h3>
-          <p className="text-sm opacity-85">Unlock a world, then use it with any vehicle you own.</p>
+          <p className="text-sm opacity-85">
+            Unlock a world, then use it with any vehicle you own.
+          </p>
         </div>
         <ul className="grid grid-cols-2 gap-3">
           {SHOP_MAP_ORDER.map((id) => {
@@ -135,16 +152,18 @@ export function Shop({
                         <Check className="h-4 w-4" strokeWidth={3} /> IN USE
                       </span>
                     ) : owned ? (
-                      <button
+                      <Button
+                        variant="ghost"
                         type="button"
                         className="shop-btn shop-btn-use"
                         onClick={() => onSelectMap(id)}
                         aria-label={`Use ${map.name}`}
                       >
                         USE
-                      </button>
+                      </Button>
                     ) : (
-                      <button
+                      <Button
+                        variant="ghost"
                         type="button"
                         className="shop-btn shop-btn-buy"
                         disabled={short > 0}
@@ -161,7 +180,7 @@ export function Shop({
                           <Coins className="h-4 w-4" strokeWidth={2.5} />
                         )}
                         {map.price}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>

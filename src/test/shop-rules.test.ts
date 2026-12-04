@@ -77,6 +77,25 @@ describe("shop", () => {
 });
 
 describe("map shop", () => {
+  it.each([
+    ["crystal", 280],
+    ["enchanted", 320],
+    ["ruins", 360],
+    ["mushroom", 400],
+  ] as const)("%s costs %i, saves ownership and starts a playable world", (id, price) => {
+    expect(MAPS[id].price).toBe(price);
+    expect(buyMap(price - 1, DEFAULT_GARAGE, id)).toEqual({ ok: false, reason: "not-enough" });
+    const result = buyMap(price + 10, DEFAULT_GARAGE, id);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.coins).toBe(10);
+    const saved = normalizeGarage(JSON.parse(JSON.stringify(result.garage)));
+    expect(saved.ownedMaps).toContain(id);
+    expect(saved.selectedMap).toBe(id);
+    expect(buyMap(1000, saved, id)).toEqual({ ok: false, reason: "owned" });
+    expect(selectMap(saved, id).selectedMap).toBe(id);
+    expect(createGame("normal", 1, { theme: saved.selectedMap }).theme).toBe(id);
+  });
   it("the four extra maps cost 90, 140, 180 and 240 coins", () => {
     expect(MAPS.moon.price).toBe(90);
     expect(MAPS.dragon.price).toBe(140);

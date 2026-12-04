@@ -83,7 +83,8 @@ export interface ThemeColors {
   /** Draw clouds instead of plants and rocks. */
   clouds: boolean;
   /** Special scenery for the standalone Shop worlds. */
-  decoration?: "craters" | "lava" | "candy" | "neon";
+  decoration?:
+    "craters" | "lava" | "candy" | "neon" | "crystal" | "enchanted" | "ruins" | "mushroom";
 }
 
 export const THEMES: Record<ThemeId, ThemeColors> = {
@@ -261,6 +262,78 @@ export const THEMES: Record<ThemeId, ThemeColors> = {
     clouds: false,
     decoration: "neon",
   },
+  crystal: {
+    ground: "#22545a",
+    patch: "#28636a",
+    patchDeep: "#193f47",
+    leafLight: "#d4fff7",
+    leafMid: "#63e1d8",
+    leafDark: "#279caa",
+    rock: "#397d86",
+    rockLight: "#9af4e7",
+    grass: "#56b9bc",
+    skid: "#15373e",
+    footprint: "#30676d",
+    crater: "#122e36",
+    dust: "#b8fff1",
+    shadow: "rgba(3, 28, 35, 0.35)",
+    clouds: false,
+    decoration: "crystal",
+  },
+  enchanted: {
+    ground: "#29544b",
+    patch: "#326357",
+    patchDeep: "#203f3b",
+    leafLight: "#a6e997",
+    leafMid: "#5bbd8b",
+    leafDark: "#256b57",
+    rock: "#597572",
+    rockLight: "#95aaa1",
+    grass: "#c8f884",
+    skid: "#19382f",
+    footprint: "#3c7260",
+    crater: "#163028",
+    dust: "#d7fbb0",
+    shadow: "rgba(6, 28, 22, 0.38)",
+    clouds: false,
+    decoration: "enchanted",
+  },
+  ruins: {
+    ground: "#718d83",
+    patch: "#819a8c",
+    patchDeep: "#627d73",
+    leafLight: "#e4e8d9",
+    leafMid: "#b6c5b5",
+    leafDark: "#879b8b",
+    rock: "#909e91",
+    rockLight: "#d1d8c5",
+    grass: "#446d57",
+    skid: "#456155",
+    footprint: "#597367",
+    crater: "#364f44",
+    dust: "#e9edda",
+    shadow: "rgba(25, 44, 35, 0.3)",
+    clouds: false,
+    decoration: "ruins",
+  },
+  mushroom: {
+    ground: "#8ac39b",
+    patch: "#a2d3a6",
+    patchDeep: "#75b48b",
+    leafLight: "#fff5db",
+    leafMid: "#f26b72",
+    leafDark: "#bc394c",
+    rock: "#8e779d",
+    rockLight: "#c3afd0",
+    grass: "#4b9565",
+    skid: "#4d8b65",
+    footprint: "#68a579",
+    crater: "#3a7050",
+    dust: "#e9ffd8",
+    shadow: "rgba(34, 66, 40, 0.24)",
+    clouds: false,
+    decoration: "mushroom",
+  },
 };
 
 /** Body colors for each vehicle: [main, dark, highlight]. */
@@ -274,8 +347,16 @@ export const VEHICLE_COLORS: Record<VehicleId, { body: string; dark: string; lig
 };
 
 /** Colors for each kind of chaser: [main, dark, accent, eye]. Debris uses `main`. */
-export const CHASER_COLORS: Record<ChaserId, { main: string; dark: string; accent: string; eye: string }> = {
-  dino: { main: PALETTE.dino, dark: PALETTE.dinoDark, accent: PALETTE.dinoBack, eye: PALETTE.dinoEye },
+export const CHASER_COLORS: Record<
+  ChaserId,
+  { main: string; dark: string; accent: string; eye: string }
+> = {
+  dino: {
+    main: PALETTE.dino,
+    dark: PALETTE.dinoDark,
+    accent: PALETTE.dinoBack,
+    eye: PALETTE.dinoEye,
+  },
   bull: { main: "#7a4524", dark: "#4f2a13", accent: "#f2e6cf", eye: "#ff3b2f" },
   yeti: { main: "#f4f8fb", dark: "#c8d6e2", accent: "#6fa7d6", eye: "#1b2a33" },
   drone: { main: "#3a4450", dark: "#232a32", accent: "#9aa7b3", eye: "#ff3b2f" },

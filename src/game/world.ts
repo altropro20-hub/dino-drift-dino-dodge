@@ -35,7 +35,14 @@ function blob(ctx: CanvasRenderingContext2D, rng: () => number, x: number, y: nu
   ctx.closePath();
 }
 
-function plant(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, x: number, y: number, r: number) {
+function plant(
+  ctx: CanvasRenderingContext2D,
+  T: ThemeColors,
+  rng: () => number,
+  x: number,
+  y: number,
+  r: number,
+) {
   const leaves = 9 + Math.floor(rng() * 7);
   const layers: [string, number][] = [
     [T.leafDark, 1],
@@ -62,7 +69,14 @@ function plant(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number,
   }
 }
 
-function rock(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, x: number, y: number, r: number) {
+function rock(
+  ctx: CanvasRenderingContext2D,
+  T: ThemeColors,
+  rng: () => number,
+  x: number,
+  y: number,
+  r: number,
+) {
   const n = 6 + Math.floor(rng() * 3);
   const rot = rng() * TAU;
   const pts = Array.from({ length: n }, (_, i) => {
@@ -87,7 +101,13 @@ function rock(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, 
   ctx.fill();
 }
 
-function tuft(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, x: number, y: number) {
+function tuft(
+  ctx: CanvasRenderingContext2D,
+  T: ThemeColors,
+  rng: () => number,
+  x: number,
+  y: number,
+) {
   ctx.strokeStyle = T.grass;
   ctx.lineWidth = 2.5;
   ctx.lineCap = "round";
@@ -99,7 +119,14 @@ function tuft(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, 
   ctx.stroke();
 }
 
-function cloud(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, x: number, y: number, r: number) {
+function cloud(
+  ctx: CanvasRenderingContext2D,
+  T: ThemeColors,
+  rng: () => number,
+  x: number,
+  y: number,
+  r: number,
+) {
   const puffs = Array.from({ length: 4 + Math.floor(rng() * 3) }, () => ({
     x: x + (rng() - 0.5) * r * 1.6,
     y: y + (rng() - 0.5) * r * 0.8,
@@ -119,7 +146,12 @@ function cloud(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number,
   }
 }
 
-function moonScenery(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, inside: (r: number) => number) {
+function moonScenery(
+  ctx: CanvasRenderingContext2D,
+  T: ThemeColors,
+  rng: () => number,
+  inside: (r: number) => number,
+) {
   for (let i = 0; i < 3; i++) {
     const r = 18 + rng() * 38;
     const x = inside(r);
@@ -144,7 +176,12 @@ function moonScenery(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => n
   }
 }
 
-function lavaScenery(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, inside: (r: number) => number) {
+function lavaScenery(
+  ctx: CanvasRenderingContext2D,
+  T: ThemeColors,
+  rng: () => number,
+  inside: (r: number) => number,
+) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   for (let i = 0; i < 3; i++) {
@@ -169,7 +206,12 @@ function lavaScenery(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => n
   }
 }
 
-function candyScenery(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => number, inside: (r: number) => number) {
+function candyScenery(
+  ctx: CanvasRenderingContext2D,
+  T: ThemeColors,
+  rng: () => number,
+  inside: (r: number) => number,
+) {
   for (let i = 0; i < 4; i++) {
     const r = 11 + rng() * 13;
     const x = inside(r);
@@ -224,6 +266,88 @@ function neonScenery(ctx: CanvasRenderingContext2D, T: ThemeColors, rng: () => n
   ctx.globalAlpha = 1;
 }
 
+function fantasyScenery(
+  ctx: CanvasRenderingContext2D,
+  T: ThemeColors,
+  rng: () => number,
+  inside: (r: number) => number,
+) {
+  for (let i = 0; i < 4; i++) {
+    const x = inside(65);
+    const y = inside(65);
+    const r = 20 + rng() * 20;
+    ctx.save();
+    ctx.translate(x, y);
+    if (T.decoration === "crystal") {
+      for (let j = -1; j <= 1; j++) {
+        ctx.save();
+        ctx.translate(j * r * 0.45, Math.abs(j) * 12);
+        ctx.rotate(j * 0.35);
+        ctx.fillStyle = T.leafMid;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.lineTo(r * 0.3, -r * 0.5);
+        ctx.lineTo(r * 0.25, r * 0.5);
+        ctx.lineTo(-r * 0.25, r * 0.5);
+        ctx.lineTo(-r * 0.3, -r * 0.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = T.leafLight;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.lineTo(0, r * 0.5);
+        ctx.lineTo(-r * 0.25, r * 0.5);
+        ctx.lineTo(-r * 0.3, -r * 0.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (T.decoration === "enchanted") {
+      plant(ctx, T, rng, 0, 0, r * 1.4);
+      for (let j = 0; j < 9; j++) {
+        const a = (j / 9) * TAU;
+        ctx.fillStyle = T.grass;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * (r + 12), Math.sin(a) * (r + 12), 2.5, 0, TAU);
+        ctx.fill();
+      }
+    } else if (T.decoration === "ruins") {
+      ctx.rotate(rng() * TAU);
+      ctx.fillStyle = T.leafDark;
+      ctx.fillRect(-13, -r, 26, r * 1.7);
+      ctx.fillStyle = T.rockLight;
+      ctx.fillRect(-17, -r - 5, 34, 9);
+      ctx.fillRect(-17, r * 0.7, 34, 9);
+      ctx.fillStyle = T.leafMid;
+      ctx.fillRect(-10, -r + 4, 6, r * 1.5);
+      rock(ctx, T, rng, 30, 20, 12);
+    } else {
+      ctx.fillStyle = T.leafLight;
+      ctx.fillRect(-6, 0, 12, r);
+      ctx.fillStyle = T.leafDark;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r, r * 0.7, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = T.leafMid;
+      ctx.beginPath();
+      ctx.ellipse(0, -4, r * 0.95, r * 0.65, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = T.leafLight;
+      for (const [dx, dy] of [
+        [-0.4, -0.2],
+        [0.3, -0.3],
+        [0, 0.2],
+      ]) {
+        if (dx === undefined || dy === undefined) continue;
+        ctx.beginPath();
+        ctx.arc(dx * r, dy * r - 4, r * 0.13, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+}
+
 function buildChunk(cx: number, cy: number, theme: ThemeId) {
   const T = THEMES[theme];
   const c = document.createElement("canvas");
@@ -264,6 +388,15 @@ function buildChunk(cx: number, cy: number, theme: ThemeId) {
   }
   if (T.decoration === "neon") {
     neonScenery(ctx, T, rng);
+    return c;
+  }
+  if (
+    T.decoration === "crystal" ||
+    T.decoration === "enchanted" ||
+    T.decoration === "ruins" ||
+    T.decoration === "mushroom"
+  ) {
+    fantasyScenery(ctx, T, rng, inside);
     return c;
   }
   const tufts = 3 + Math.floor(rng() * 6);

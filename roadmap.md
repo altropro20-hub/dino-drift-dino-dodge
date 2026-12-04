@@ -1,4 +1,8 @@
 # Roadmap
+
+- [x] Add four more coin-unlocked worlds with distinct scenery
+- [x] Verify purchases, saved selection and gameplay for the new worlds
+- [x] Save the changes for GitHub sync
 - [x] Organize home controls with Play above Level and add menu sound effects
 - [x] Vehicles: bike, monster truck, tank, speedboat, jet (stats + drawings)
 - [x] Chasers per vehicle: bulls, yetis, drones, sharks, missiles

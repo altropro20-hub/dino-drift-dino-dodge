@@ -426,10 +426,46 @@
       radial-gradient(circle at 75% 65%, var(--map-accent) 0 2px, transparent 3px),
       linear-gradient(145deg, var(--map-a), var(--map-b));
   }
-  .map-art[data-theme="moon"] { --map-a: #596176; --map-b: #272d40; --map-accent: #e8edf7; }
-  .map-art[data-theme="dragon"] { --map-a: #6b342f; --map-b: #241b28; --map-accent: #ffad42; }
-  .map-art[data-theme="candy"] { --map-a: #f7b8d5; --map-b: #bd8de2; --map-accent: #fff7c7; }
-  .map-art[data-theme="neon"] { --map-a: #172440; --map-b: #090e1d; --map-accent: #42f5d7; }
+  .map-art[data-theme="moon"] {
+    --map-a: #596176;
+    --map-b: #272d40;
+    --map-accent: #e8edf7;
+  }
+  .map-art[data-theme="dragon"] {
+    --map-a: #6b342f;
+    --map-b: #241b28;
+    --map-accent: #ffad42;
+  }
+  .map-art[data-theme="candy"] {
+    --map-a: #f7b8d5;
+    --map-b: #bd8de2;
+    --map-accent: #fff7c7;
+  }
+  .map-art[data-theme="neon"] {
+    --map-a: #172440;
+    --map-b: #090e1d;
+    --map-accent: #42f5d7;
+  }
+  .map-art[data-theme="crystal"] {
+    --map-a: #397d86;
+    --map-b: #193f47;
+    --map-accent: #d4fff7;
+  }
+  .map-art[data-theme="enchanted"] {
+    --map-a: #326357;
+    --map-b: #203f3b;
+    --map-accent: #c8f884;
+  }
+  .map-art[data-theme="ruins"] {
+    --map-a: #819a8c;
+    --map-b: #456155;
+    --map-accent: #e4e8d9;
+  }
+  .map-art[data-theme="mushroom"] {
+    --map-a: #a2d3a6;
+    --map-b: #4b9565;
+    --map-accent: #f26b72;
+  }
 
   /* ---------- Home screen ---------- */
   .home-menu {
@@ -450,18 +486,52 @@
   }
   .home-hero {
     position: relative;
-    background: radial-gradient(ellipse 55% 60% at 50% 50%, var(--hero-tint), transparent 70%), var(--menu-card);
+    background:
+      radial-gradient(ellipse 55% 60% at 50% 50%, var(--hero-tint), transparent 70%),
+      var(--menu-card);
   }
-  .home-hero[data-theme="jungle"] { --hero-tint: oklch(0.6 0.12 150 / 0.4); }
-  .home-hero[data-theme="desert"] { --hero-tint: oklch(0.7 0.11 70 / 0.35); }
-  .home-hero[data-theme="snow"] { --hero-tint: oklch(0.9 0.03 230 / 0.3); }
-  .home-hero[data-theme="mud"] { --hero-tint: oklch(0.55 0.07 60 / 0.4); }
-  .home-hero[data-theme="ocean"] { --hero-tint: oklch(0.55 0.08 225 / 0.4); }
-  .home-hero[data-theme="sky"] { --hero-tint: oklch(0.75 0.08 230 / 0.35); }
-  .home-hero[data-theme="moon"] { --hero-tint: oklch(0.65 0.04 260 / 0.42); }
-  .home-hero[data-theme="dragon"] { --hero-tint: oklch(0.58 0.17 40 / 0.4); }
-  .home-hero[data-theme="candy"] { --hero-tint: oklch(0.8 0.12 340 / 0.38); }
-  .home-hero[data-theme="neon"] { --hero-tint: oklch(0.72 0.16 180 / 0.32); }
+  .home-hero[data-theme="jungle"] {
+    --hero-tint: oklch(0.6 0.12 150 / 0.4);
+  }
+  .home-hero[data-theme="desert"] {
+    --hero-tint: oklch(0.7 0.11 70 / 0.35);
+  }
+  .home-hero[data-theme="snow"] {
+    --hero-tint: oklch(0.9 0.03 230 / 0.3);
+  }
+  .home-hero[data-theme="mud"] {
+    --hero-tint: oklch(0.55 0.07 60 / 0.4);
+  }
+  .home-hero[data-theme="ocean"] {
+    --hero-tint: oklch(0.55 0.08 225 / 0.4);
+  }
+  .home-hero[data-theme="sky"] {
+    --hero-tint: oklch(0.75 0.08 230 / 0.35);
+  }
+  .home-hero[data-theme="moon"] {
+    --hero-tint: oklch(0.65 0.04 260 / 0.42);
+  }
+  .home-hero[data-theme="dragon"] {
+    --hero-tint: oklch(0.58 0.17 40 / 0.4);
+  }
+  .home-hero[data-theme="candy"] {
+    --hero-tint: oklch(0.8 0.12 340 / 0.38);
+  }
+  .home-hero[data-theme="neon"] {
+    --hero-tint: oklch(0.72 0.16 180 / 0.32);
+  }
+  .home-hero[data-theme="crystal"] {
+    --hero-tint: oklch(0.72 0.11 190 / 0.38);
+  }
+  .home-hero[data-theme="enchanted"] {
+    --hero-tint: oklch(0.68 0.12 150 / 0.38);
+  }
+  .home-hero[data-theme="ruins"] {
+    --hero-tint: oklch(0.74 0.04 150 / 0.38);
+  }
+  .home-hero[data-theme="mushroom"] {
+    --hero-tint: oklch(0.72 0.14 20 / 0.35);
+  }
   .home-lines {
     color: var(--menu-line);
   }
@@ -473,7 +543,11 @@
     top: 50%;
     transform-origin: 0 50%;
     transform: rotate(135deg);
-    background: radial-gradient(ellipse 100% 50% at 0% 50%, oklch(0.9 0.02 230 / 0.28), transparent 70%);
+    background: radial-gradient(
+      ellipse 100% 50% at 0% 50%,
+      oklch(0.9 0.02 230 / 0.28),
+      transparent 70%
+    );
     filter: blur(6px);
     pointer-events: none;
   }
@@ -492,7 +566,9 @@
     color: var(--menu-fg);
     font-size: 1.15rem;
     background: oklch(0.2 0.03 245 / 0.25);
-    transition: background 0.15s, transform 0.1s;
+    transition:
+      background 0.15s,
+      transform 0.1s;
   }
   .home-outline-btn:hover {
     background: oklch(1 0 0 / 0.1);
@@ -571,7 +647,9 @@
     font-size: 1.75rem;
     letter-spacing: 0;
     box-shadow: 0 8px 20px -8px oklch(0.77 0.14 70 / 0.6);
-    transition: filter 0.15s, transform 0.1s;
+    transition:
+      filter 0.15s,
+      transform 0.1s;
   }
   .home-play:hover {
     filter: brightness(1.06);
