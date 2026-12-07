@@ -59,7 +59,7 @@ import {
 
 import { HomeMenu } from "./HomeMenu";
 import { Shop } from "./Shop";
-import { cgGameplay, cgHappyTime, cgInit } from "@/lib/crazygames";
+import { cgAd, cgAdsAvailable, cgGameplay, cgHappyTime, cgInit } from "@/lib/crazygames";
 
 type Screen = "menu" | "shop" | "playing" | "paused" | "won" | "lost";
 
@@ -485,6 +485,29 @@ export function DinoDrift() {
     if (changed) stateRef.current = createDemo(viewSize(), g.selected, g.selectedMap);
   };
 
+  const [bonusClaimed, setBonusClaimed] = useState(false);
+  useEffect(() => {
+    if (screen === "won" || screen === "lost") setBonusClaimed(false);
+  }, [screen]);
+
+  const doubleCoins = async () => {
+    const earned = hud.coins;
+    if (bonusClaimed || earned <= 0) return;
+    const ok = await cgAd("rewarded");
+    if (!ok) return;
+    setBonusClaimed(true);
+    playPickup();
+    setTotalCoins((c) => {
+      const n = c + earned;
+      save(COINS_KEY, String(n));
+      return n;
+    });
+  };
+
+  const afterAd = (fn: () => void) => () => {
+    void cgAd("midgame").then(fn);
+  };
+
   const buy = (id: VehicleId) => {
     const r = buyVehicle(totalCoins, garageRef.current, id);
     if (!r.ok) return;
@@ -774,11 +797,21 @@ export function DinoDrift() {
             <p className="game-label flex items-center gap-1.5 text-lg">
               <Coins className="h-5 w-5 text-primary" strokeWidth={2.5} /> +{hud.coins} coins
             </p>
+            {cgAdsAvailable() && hud.coins > 0 && (
+              <button
+                type="button"
+                className="btn-game btn-game-secondary w-full"
+                disabled={bonusClaimed}
+                onClick={doubleCoins}
+              >
+                <Coins className="h-5 w-5" /> {bonusClaimed ? "COINS DOUBLED!" : "WATCH AD: DOUBLE COINS"}
+              </button>
+            )}
             {level < MAX_LEVEL && (
               <button
                 type="button"
                 className="btn-game btn-game-primary w-full"
-                onClick={() => startLevel(difficulty, level + 1)}
+                onClick={afterAd(() => startLevel(difficulty, level + 1))}
               >
                 <Play className="h-5 w-5 fill-current" /> NEXT LEVEL
               </button>
@@ -810,10 +843,20 @@ export function DinoDrift() {
             <p className="game-label flex items-center gap-1.5 text-lg">
               <Coins className="h-5 w-5 text-primary" strokeWidth={2.5} /> +{hud.coins} coins
             </p>
+            {cgAdsAvailable() && hud.coins > 0 && (
+              <button
+                type="button"
+                className="btn-game btn-game-secondary w-full"
+                disabled={bonusClaimed}
+                onClick={doubleCoins}
+              >
+                <Coins className="h-5 w-5" /> {bonusClaimed ? "COINS DOUBLED!" : "WATCH AD: DOUBLE COINS"}
+              </button>
+            )}
             <button
               type="button"
               className="btn-game btn-game-primary w-full"
-              onClick={() => startLevel(difficulty, level)}
+              onClick={afterAd(() => startLevel(difficulty, level))}
             >
               <RotateCcw className="h-5 w-5" /> TRY AGAIN
             </button>

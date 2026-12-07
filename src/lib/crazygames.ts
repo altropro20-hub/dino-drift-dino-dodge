@@ -2,6 +2,7 @@
 type CGSdk = {
   init: () => Promise<void>;
   environment: string;
+  ad: { requestAd: (type: "midgame" | "rewarded", cb: { adStarted?: () => void; adFinished?: () => void; adError?: (e: unknown) => void }) => void };
   game: { gameplayStart: () => void; gameplayStop: () => void; loadingStart: () => void; loadingStop: () => void; happytime: () => void };
 };
 
@@ -44,4 +45,30 @@ export function cgGameplay(active: boolean) {
 
 export function cgHappyTime() {
   void sdk().then((cg) => cg?.game.happytime());
+}
+
+let adsReady = false;
+void (typeof window !== "undefined" ? sdk().then((cg) => (adsReady = !!cg)) : null);
+
+/** True when running inside CrazyGames, so ads can be shown. */
+export function cgAdsAvailable() {
+  return adsReady;
+}
+
+let lastMidgame = 0;
+
+/** Shows an ad; resolves true when it finished (rewarded ads grant only then). */
+export function cgAd(type: "midgame" | "rewarded"): Promise<boolean> {
+  if (type === "midgame" && Date.now() - lastMidgame < 120_000) return Promise.resolve(false);
+  return sdk().then(
+    (cg) =>
+      new Promise<boolean>((resolve) => {
+        if (!cg) return resolve(false);
+        if (type === "midgame") lastMidgame = Date.now();
+        cg.ad.requestAd(type, {
+          adFinished: () => resolve(true),
+          adError: () => resolve(false),
+        });
+      }),
+  );
 }
