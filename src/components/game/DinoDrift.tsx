@@ -59,6 +59,7 @@ import {
 
 import { HomeMenu } from "./HomeMenu";
 import { Shop } from "./Shop";
+import { cgGameplay, cgHappyTime, cgInit } from "@/lib/crazygames";
 
 type Screen = "menu" | "shop" | "playing" | "paused" | "won" | "lost";
 
@@ -383,6 +384,15 @@ export function DinoDrift() {
       setScreen("paused");
     } else if (screenRef.current === "paused") setScreen("playing");
   }, [setScreen]);
+
+  // CrazyGames: tell the portal when real gameplay runs.
+  useEffect(() => {
+    cgInit();
+  }, []);
+  useEffect(() => {
+    cgGameplay(screen === "playing");
+    if (screen === "won") cgHappyTime();
+  }, [screen]);
 
   // Keyboard
   useEffect(() => {

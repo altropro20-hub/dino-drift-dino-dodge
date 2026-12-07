@@ -34,3 +34,4 @@ use the editor.
 - Canvas colors live in `src/game/palette.ts`; HTML UI uses tokens/classes in `src/styles.css`. Why: canvas cannot read Tailwind tokens.
 - Shop/vehicle ownership rules are pure functions in `src/game/shop.ts`; the UI only persists their results to localStorage. Why: purchase rules stay testable in `src/test/shop-rules.test.ts`.
 - Menu feedback uses the shared synthesized audio context in `src/game/sound.ts` and respects the gameplay mute setting. Why: sound controls remain consistent without separate audio assets.
+- CrazyGames SDK v3 wrapper lives in `src/lib/crazygames.ts`; it no-ops outside CrazyGames. Why: same build runs on Lovable and the portal.
