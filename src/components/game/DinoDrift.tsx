@@ -6,6 +6,7 @@ import {
   Zap,
   Crosshair,
   Heart,
+  Maximize,
   Pause,
   Play,
   RotateCcw,
@@ -638,6 +639,18 @@ export function DinoDrift() {
                 aria-label={muted ? "Unmute" : "Mute"}
               >
                 {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+              </button>
+              <button
+                data-ui
+                type="button"
+                onClick={() => {
+                  if (document.fullscreenElement) void document.exitFullscreen();
+                  else void document.documentElement.requestFullscreen?.().catch(() => {});
+                }}
+                className="icon-btn pointer-events-auto hidden md:inline-flex"
+                aria-label="Toggle full screen"
+              >
+                <Maximize className="h-5 w-5" />
               </button>
               <button
                 data-ui

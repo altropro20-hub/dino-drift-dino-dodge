@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Coins, Users, Minus, Play, Plus, ShoppingCart, Volume2, VolumeX } from "lucide-react";
+import { Coins, Maximize, Users, Minus, Play, Plus, ShoppingCart, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { playMenuSound, setMuted } from "@/game/sound";
 
@@ -69,7 +69,7 @@ export function HomeMenu(props: HomeMenuProps) {
 
   return (
     <div data-ui className="home-menu">
-      <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col px-4 pb-6 md:px-6">
+      <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col px-4 pb-6 md:px-6 2xl:max-w-6xl">
         <div className="safe-top flex items-center justify-between">
           <span
             className="flex items-center gap-2 px-1 text-2xl md:text-3xl"
@@ -78,6 +78,20 @@ export function HomeMenu(props: HomeMenuProps) {
             <Coins className="h-7 w-7 text-primary md:h-8 md:w-8" strokeWidth={1.75} />
             {coins}
           </span>
+          <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            onClick={() => {
+              if (document.fullscreenElement) void document.exitFullscreen();
+              else void document.documentElement.requestFullscreen?.().catch(() => {});
+            }}
+            className="hidden h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-accent md:inline-flex"
+            aria-label="Toggle full screen"
+          >
+            <Maximize className="h-6 w-6" strokeWidth={1.5} />
+          </Button>
           <Button
             variant="ghost"
             size="icon"
@@ -96,6 +110,7 @@ export function HomeMenu(props: HomeMenuProps) {
               <Volume2 className="h-7 w-7" strokeWidth={1.5} />
             )}
           </Button>
+          </div>
         </div>
 
         <h1 className="mt-4 px-1 text-7xl font-extrabold leading-none tracking-tight md:mt-8 md:px-4 md:text-[6.5rem]">
