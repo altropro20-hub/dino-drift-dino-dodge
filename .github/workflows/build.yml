@@ -23,6 +23,7 @@ jobs:
       # move them to a flat folder so index.html sits at the top level.
       - name: Prepare static bundle
         run: |
+          mkdir -p dist && cp -r .output/public dist/client
           sed -i 's#"/\./#"./#g' dist/client/index.html
           rm -f dist/client/_headers
           test -f dist/client/index.html
