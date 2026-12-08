@@ -1,5 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { Coins, Maximize, Users, Minus, Play, Plus, ShoppingCart, Volume2, VolumeX } from "lucide-react";
+import {
+  Coins,
+  Maximize,
+  Users,
+  Minus,
+  Play,
+  Plus,
+  ShoppingCart,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { playMenuSound, setMuted } from "@/game/sound";
 
@@ -79,41 +89,41 @@ export function HomeMenu(props: HomeMenuProps) {
             {coins}
           </span>
           <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            onClick={() => {
-              if (document.fullscreenElement) void document.exitFullscreen();
-              else void document.documentElement.requestFullscreen?.().catch(() => {});
-            }}
-            className="hidden h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-accent md:inline-flex"
-            aria-label="Toggle full screen"
-          >
-            <Maximize className="h-6 w-6" strokeWidth={1.5} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            onClick={() => {
-              props.onToggleMute();
-              setMuted(!muted);
-              if (muted) playMenuSound();
-            }}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-accent"
-            aria-label={muted ? "Unmute" : "Mute"}
-          >
-            {muted ? (
-              <VolumeX className="h-7 w-7" strokeWidth={1.5} />
-            ) : (
-              <Volume2 className="h-7 w-7" strokeWidth={1.5} />
-            )}
-          </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              type="button"
+              onClick={() => {
+                if (document.fullscreenElement) void document.exitFullscreen();
+                else void document.documentElement.requestFullscreen?.().catch(() => {});
+              }}
+              className="hidden h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-accent md:inline-flex"
+              aria-label="Toggle full screen"
+            >
+              <Maximize className="h-6 w-6" strokeWidth={1.5} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              type="button"
+              onClick={() => {
+                props.onToggleMute();
+                setMuted(!muted);
+                if (muted) playMenuSound();
+              }}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-accent"
+              aria-label={muted ? "Unmute" : "Mute"}
+            >
+              {muted ? (
+                <VolumeX className="h-7 w-7" strokeWidth={1.5} />
+              ) : (
+                <Volume2 className="h-7 w-7" strokeWidth={1.5} />
+              )}
+            </Button>
           </div>
         </div>
 
-        <h1 className="mt-4 px-1 text-7xl font-extrabold leading-none tracking-tight md:mt-8 md:px-4 md:text-[6.5rem]">
+        <h1 className="home-title mt-4 px-1 text-7xl font-extrabold leading-none tracking-tight md:mt-4 md:px-4 md:text-[5rem]">
           DRIFT
         </h1>
 
@@ -121,7 +131,7 @@ export function HomeMenu(props: HomeMenuProps) {
 
         <div className="home-card mt-3 md:-mt-2">
           {/* Hero: the ride you are using */}
-          <div className="home-hero h-[23rem] md:h-[21rem]" data-theme={theme}>
+          <div className="home-hero h-[23rem] md:h-[18rem]" data-theme={theme}>
             <svg
               className="home-lines absolute inset-0 h-full w-full"
               viewBox="0 0 1000 400"
@@ -169,11 +179,15 @@ export function HomeMenu(props: HomeMenuProps) {
             </div>
 
             <div className="absolute inset-x-4 bottom-4 grid grid-cols-2 gap-2 md:bottom-6 md:flex md:justify-between">
-              <Button asChild variant="menu" className="h-auto w-full min-w-0 gap-1.5 px-2 text-xs sm:text-sm md:w-auto md:px-5 md:text-lg">
-              <Link to="/race" onClick={() => withSound(() => {})}>
-                <Users className="h-5 w-5 shrink-0 md:h-6 md:w-6" strokeWidth={1.5} />
-                RACE FRIENDS
-              </Link>
+              <Button
+                asChild
+                variant="menu"
+                className="h-auto w-full min-w-0 gap-1.5 px-2 text-xs sm:text-sm md:w-auto md:px-5 md:text-lg"
+              >
+                <Link to="/race" onClick={() => withSound(() => {})}>
+                  <Users className="h-5 w-5 shrink-0 md:h-6 md:w-6" strokeWidth={1.5} />
+                  RACE FRIENDS
+                </Link>
               </Button>
               <Button
                 variant="menu"
@@ -188,23 +202,33 @@ export function HomeMenu(props: HomeMenuProps) {
           </div>
 
           {/* Controls */}
-          <div className="home-bar space-y-4 p-4 md:space-y-5 md:p-6">
+          <div className="home-bar space-y-4 p-4 md:space-y-4 md:p-4">
             <div className="space-y-2">
-              <p id="difficulty-label" className="home-label">Difficulty</p>
-              <div className="home-field grid grid-cols-3" role="group" aria-labelledby="difficulty-label">
+              <p id="difficulty-label" className="home-label">
+                Difficulty
+              </p>
+              <div
+                className="home-field grid grid-cols-3"
+                role="group"
+                aria-labelledby="difficulty-label"
+              >
                 {DIFFICULTY_ORDER.map((d) => (
                   <Button
                     variant="menuTab"
                     key={d}
                     type="button"
-                    className="h-auto min-h-20 min-w-0 whitespace-normal px-1.5 py-3 md:min-h-24 md:px-3"
+                    className="h-auto min-h-20 min-w-0 whitespace-normal px-1.5 py-3 md:min-h-20 md:px-3"
                     data-active={difficulty === d}
                     aria-pressed={difficulty === d}
                     onClick={() => withSound(() => props.onDifficulty(d))}
                   >
                     <span className="flex min-w-0 flex-col items-center gap-1">
-                      <span className="text-lg font-semibold md:text-xl">{DIFFICULTIES[d].label}</span>
-                      <span className="text-xs font-normal leading-snug opacity-80 md:text-sm">{blurb(d)}</span>
+                      <span className="text-lg font-semibold md:text-xl">
+                        {DIFFICULTIES[d].label}
+                      </span>
+                      <span className="text-xs font-normal leading-snug opacity-80 md:text-sm">
+                        {blurb(d)}
+                      </span>
                     </span>
                   </Button>
                 ))}
@@ -214,7 +238,7 @@ export function HomeMenu(props: HomeMenuProps) {
             <Button
               variant="menuPlay"
               type="button"
-              className="h-14 w-full rounded-lg text-2xl font-semibold [&_svg]:size-6 md:h-16"
+              className="h-14 w-full rounded-lg text-2xl font-semibold [&_svg]:size-6 md:h-14"
               onClick={() => withSound(props.onPlay, "start")}
             >
               PLAY <Play className="h-6 w-6 fill-current" />
@@ -222,7 +246,7 @@ export function HomeMenu(props: HomeMenuProps) {
 
             <div className="space-y-2">
               <p className="home-label">Level</p>
-              <div className="home-field flex min-h-16 items-center justify-between gap-3 p-2 pl-4 md:pl-5">
+              <div className="home-field flex min-h-16 items-center justify-between gap-3 p-2 pl-4 md:min-h-14 md:pl-5">
                 <div className="min-w-0">
                   <p className="text-xl font-semibold leading-tight md:text-2xl">Level {level}</p>
                   <p className="home-level-status mt-0.5 text-xs leading-snug md:text-sm">
@@ -258,7 +282,7 @@ export function HomeMenu(props: HomeMenuProps) {
           </div>
         </div>
 
-        <ul className="home-hint mt-auto flex flex-col gap-1.5 pt-6 text-center text-sm md:flex-row md:flex-wrap md:justify-center md:gap-x-8 md:text-base">
+        <ul className="home-hint mt-auto flex flex-col gap-1.5 pt-6 text-center text-sm md:flex-row md:flex-wrap md:justify-center md:gap-x-8 md:pt-4 md:text-sm">
           <li>Drag anywhere (or ← →) to steer</li>
           <li>Hold DRIFT (or Space) to slide around corners</li>
           <li>Hunters sneak in from the corners — trick them into each other!</li>

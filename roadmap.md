@@ -12,7 +12,8 @@
 - [x] Show incoming friend race invites on the home screen
 - [x] Add local AI races with selectable laps and skill
 - [x] Test AI steering, full race finish, and invite rendering
-- [ ] Stop Shop and Race Friends buttons overlapping on small screens
-- [ ] Add purchasable, selectable Moon Base, Dragon Realm, Candyland, and Neon Grid maps
-- [ ] Verify map purchases, saved selection, gameplay, and phone/desktop layouts
+- [x] Stop Shop and Race Friends buttons overlapping on small screens
+- [x] Add purchasable, selectable Moon Base, Dragon Realm, Candyland, and Neon Grid maps
+- [x] Verify map purchases, saved selection, gameplay, and phone/desktop layouts
+- [x] Verify desktop layout and both full-screen buttons
 - [ ] Verify live friend-invite delivery (blocked: hosted database is paused)

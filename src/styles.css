@@ -679,6 +679,26 @@
   }
 }
 
+/* Keep the whole main menu visible on shorter laptop screens. */
+@media (min-width: 768px) and (max-height: 820px) {
+  .home-title {
+    margin-top: 0.5rem;
+    font-size: 4rem;
+  }
+  .home-hero {
+    height: 16rem;
+  }
+  .home-hint {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 740px) {
+  .home-hero {
+    height: 14.5rem;
+  }
+}
+
 @keyframes overlay-in {
   from {
     opacity: 0;
