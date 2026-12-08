@@ -35,3 +35,4 @@ use the editor.
 - Shop/vehicle ownership rules are pure functions in `src/game/shop.ts`; the UI only persists their results to localStorage. Why: purchase rules stay testable in `src/test/shop-rules.test.ts`.
 - Menu feedback uses the shared synthesized audio context in `src/game/sound.ts` and respects the gameplay mute setting. Why: sound controls remain consistent without separate audio assets.
 - CrazyGames SDK v3 wrapper lives in `src/lib/crazygames.ts`; it no-ops outside CrazyGames. Why: same build runs on Lovable and the portal.
+- Static CrazyGames build: SPA shell via tanstackStart.spa + vite base './'; CI (.github/workflows/build.yml) uploads dist/client as artifact. Why: portal needs a zip with index.html at top level.

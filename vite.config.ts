@@ -10,9 +10,13 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  // Relative asset paths so the static build works inside CrazyGames' iframe/sub-folder.
+  vite: { base: "./" },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    // Emit a static SPA shell as dist/client/index.html for static hosts (CrazyGames build).
+    spa: { enabled: true, prerender: { outputPath: "/index.html" } },
   },
 });

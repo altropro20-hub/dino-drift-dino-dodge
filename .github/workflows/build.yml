@@ -1,0 +1,36 @@
+name: Build for CrazyGames
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      # Static files live in dist/client; make every asset path relative and
+      # move them to a flat folder so index.html sits at the top level.
+      - name: Prepare static bundle
+        run: |
+          sed -i 's#"/\./#"./#g' dist/client/index.html
+          rm -f dist/client/_headers
+          test -f dist/client/index.html
+          mkdir -p crazygames-build
+          cp -r dist/client/. crazygames-build/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crazygames-build
+          path: crazygames-build/
+          if-no-files-found: error
