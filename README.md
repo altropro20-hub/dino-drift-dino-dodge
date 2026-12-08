@@ -1,14 +1,18 @@
-# Welcome to your Lovable project
+# Dino Drift Dino Dodge
+
+Make this game and i should be controlling the car that you see in blue and the circled in red are dinosaurs chasing me around my car. It should be driftable and slippery movement for the car you win by making the dinosaurs clash into each other and they should be levels of difficulty the map should be big square and endless. And when the dinosaurs more come out from the corners where the player cannot see in step chasing you while you treat around escape them against me in the picture
 
 This project was built with [Lovable](https://lovable.dev).
 
+**Live app**: https://dino-drift-dino-dodge.lovable.app
+
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/cb4ae57d-5585-4256-82cb-1aae2b5a9883).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +24,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
