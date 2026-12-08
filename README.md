@@ -1,4 +1,4 @@
-# Dino Drift Dino Dodge
+# Drift chase
 
 Make this game and i should be controlling the car that you see in blue and the circled in red are dinosaurs chasing me around my car. It should be driftable and slippery movement for the car you win by making the dinosaurs clash into each other and they should be levels of difficulty the map should be big square and endless. And when the dinosaurs more come out from the corners where the player cannot see in step chasing you while you treat around escape them against me in the picture
 
